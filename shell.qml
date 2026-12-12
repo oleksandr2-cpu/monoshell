@@ -5,6 +5,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
+import Quickshell.Wayland
 import Quickshell.Io
 import Quickshell.Services.Pipewire
 import Quickshell.Services.SystemTray
@@ -328,17 +329,111 @@ ShellRoot {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        // Confirm in a normal toplevel window: xdg popups cannot be
-                        // attached to layer-shell panels, so PopupWindow won't work here.
-                        Quickshell.execDetached(["sh", "-c",
-                            "choice=$(zenity --list --title='Session' --text='Choose an action' --column='Action' Logout Reboot Shutdown 2>/dev/null) || exit 0; " +
-                            "case \"$choice\" in " +
-                            "Logout) hyprctl dispatch 'hl.dsp.exit()' ;; " +
-                            "Reboot) systemctl reboot ;; " +
-                            "Shutdown) systemctl poweroff ;; " +
-                            "esac"]);
+                    onClicked: powerMenu.toggle()
+                }
+            }
+        }
+    }
+
+    PanelWindow {
+        id: powerMenu
+
+        property bool shown: false
+        property int currentIndex: 0
+        readonly property var actions: [
+            { label: "Logout",   cmd: ["hyprctl", "dispatch", "hl.dsp.exit()"] },
+            { label: "Reboot",   cmd: ["systemctl", "reboot"] },
+            { label: "Shutdown", cmd: ["systemctl", "poweroff"] }
+        ]
+
+        visible: shown
+        color: "transparent"
+        exclusiveZone: 0
+
+        anchors { top: true; bottom: true; left: true; right: true }
+
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+        WlrLayershell.namespace: "quickshell-powermenu"
+
+        function showMenu() { shown = true; currentIndex = 0; pmTimer.restart(); }
+        function hideMenu() { shown = false; }
+        function toggle() { if (shown) hideMenu(); else showMenu(); }
+        function runCurrent() {
+            if (currentIndex < 0 || currentIndex >= actions.length) return;
+            const a = actions[currentIndex];
+            hideMenu();
+            Quickshell.execDetached(a.cmd);
+        }
+
+        Timer { id: pmTimer; interval: 50; onTriggered: pmBox.forceActiveFocus() }
+
+        MouseArea { anchors.fill: parent; onClicked: powerMenu.hideMenu() }
+
+        Rectangle {
+            id: pmBox
+            anchors.centerIn: parent
+            width: 320
+            height: pmCol.implicitHeight + 48
+            color: "#0c0c0cf2"
+            border.width: 1
+            border.color: "#5a5a5a"
+            focus: powerMenu.shown
+
+            Keys.onPressed: (event) => {
+                if (event.key === Qt.Key_Escape) { powerMenu.hideMenu(); event.accepted = true; }
+                else if (event.key === Qt.Key_Down || event.key === Qt.Key_J) { powerMenu.currentIndex = Math.min(powerMenu.currentIndex + 1, powerMenu.actions.length - 1); event.accepted = true; }
+                else if (event.key === Qt.Key_Up || event.key === Qt.Key_K) { powerMenu.currentIndex = Math.max(powerMenu.currentIndex - 1, 0); event.accepted = true; }
+                else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) { powerMenu.runCurrent(); event.accepted = true; }
+            }
+
+            MouseArea { anchors.fill: parent }
+
+            Column {
+                id: pmCol
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 24 }
+                spacing: 6
+
+                Text {
+                    text: "Power"
+                    color: "#f2f2f2"
+                    font.family: "Iosevka Nerd Font"
+                    font.pixelSize: 20
+                    bottomPadding: 10
+                }
+
+                Repeater {
+                    model: powerMenu.actions
+                    delegate: Rectangle {
+                        required property var modelData
+                        required property int index
+                        width: pmCol.width
+                        height: 40
+                        color: powerMenu.currentIndex === index ? "#2a2a2a" : "transparent"
+
+                        Text {
+                            anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter }
+                            text: modelData.label
+                            color: powerMenu.currentIndex === index ? "#ffffff" : "#c9c9c9"
+                            font.family: "Iosevka Nerd Font"
+                            font.pixelSize: 17
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            onEntered: powerMenu.currentIndex = index
+                            onClicked: { powerMenu.currentIndex = index; powerMenu.runCurrent(); }
+                        }
                     }
+                }
+
+                Text {
+                    text: "Esc cancel   Enter confirm"
+                    color: "#6a6a6a"
+                    font.family: "Iosevka Nerd Font"
+                    font.pixelSize: 11
+                    topPadding: 10
                 }
             }
         }

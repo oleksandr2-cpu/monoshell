@@ -16,13 +16,13 @@ Monochrome palette (near-black background, white/gray text), `Iosevka Nerd Font`
 - Hyprland (workspace/window integration uses `Quickshell.Hyprland` + Hyprland IPC)
 - PipeWire + WirePlumber (`wpctl`) for volume control
 - A Nerd Font (e.g. `ttf-jetbrains-mono-nerd` / `ttf-iosevka-nerd`)
-- `zenity` (power menu action dialog)
+- (no GNOME/zenity dependency; power menu is built in)
 - `kitty` (used to launch terminal apps from the launcher)
 
 Arch Linux:
 
 ```sh
-sudo pacman -S --needed quickshell pipewire wireplumber zenity kitty ttf-jetbrains-mono-nerd
+sudo pacman -S --needed quickshell pipewire wireplumber kitty ttf-jetbrains-mono-nerd
 ```
 
 ## Install
@@ -86,6 +86,6 @@ hyprctl reload
 
 ## Notes
 
-- Power menu uses `zenity` for a confirm/action dialog (xdg popups can't attach to layer-shell panels).
+- Power menu is a built-in Quickshell overlay (no zenity/GNOME dependency).
 - The launcher reads desktop entries via `DesktopEntries` and launches terminal apps in `kitty`.
 - Quickshell hot-reloads QML on change; to restart manually: `pkill -x qs; qs -n &`
