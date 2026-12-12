@@ -313,9 +313,11 @@ ShellRoot {
             }
 
             // power
-            Item {
-                width: 18
-                height: 18
+            Rectangle {
+                width: 22
+                height: 20
+                radius: 4
+                color: "#000000"
 
                 Text {
                     anchors.centerIn: parent
