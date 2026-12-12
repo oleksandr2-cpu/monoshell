@@ -377,7 +377,7 @@ ShellRoot {
             anchors.centerIn: parent
             width: 320
             height: pmCol.implicitHeight + 48
-            color: "#0c0c0cf2"
+            color: "#000000"
             border.width: 1
             border.color: "#5a5a5a"
             focus: powerMenu.shown
