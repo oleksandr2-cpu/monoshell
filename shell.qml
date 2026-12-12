@@ -379,7 +379,7 @@ ShellRoot {
             height: pmCol.implicitHeight + 48
             color: "#000000"
             border.width: 1
-            border.color: "#5a5a5a"
+            border.color: "#ffffff"
             focus: powerMenu.shown
 
             Keys.onPressed: (event) => {
