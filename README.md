@@ -74,19 +74,7 @@ hl.on("hyprland.start", function()
 end)
 ```
 
-Bind a key to toggle the launcher:
-
-```lua
-hl.bind(mainMod .. " + D", hl.dsp.exec_cmd("qs ipc call launcher toggle"))
-```
-
-Bind a key to toggle the wallpaper switcher:
-
-```lua
-hl.bind(mainMod .. " + W", hl.dsp.exec_cmd("qs ipc call wallpaper toggle"))
-```
-
-Reload Hyprland config after changes:
+The installer adds `SUPER+D` (launcher) and `SUPER+W` (wallpaper switcher) keybinds automatically. Reload Hyprland after install if needed:
 
 ```sh
 hyprctl reload
