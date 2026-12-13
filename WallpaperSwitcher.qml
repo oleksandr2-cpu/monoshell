@@ -13,6 +13,7 @@ PanelWindow {
     property bool shown: false
     property string wallpapersDir: Quickshell.env("HOME") + "/Pictures/Wallpapers"
     property string currentWall: ""
+    property string currentPath: ""
     property string selectedPath: ""
     property var cfg: null
 
@@ -46,7 +47,7 @@ PanelWindow {
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
     WlrLayershell.namespace: "quickshell-wallpapers"
 
-    function showSwitcher() { shown = true; focusTimer.restart(); }
+    function showSwitcher() { shown = true; detectCurrent.running = true; focusTimer.restart(); }
     function hideSwitcher() { shown = false; }
     function toggle() { if (shown) hideSwitcher(); else showSwitcher(); }
 
@@ -61,6 +62,7 @@ PanelWindow {
         if (!path || path.length === 0)
             return;
         root.currentWall = path;
+        root.currentPath = path;
         // Apply now and persist in hyprland.lua.
         const safe = path.replace(/'/g, "'\\''");
         Quickshell.execDetached(["sh", "-c",
@@ -76,6 +78,25 @@ PanelWindow {
         id: focusTimer
         interval: 50
         onTriggered: { list.forceActiveFocus(); root.syncSelection(); }
+    }
+
+    Process {
+        id: detectCurrent
+        command: ["sh", "-c", "grep -oE 'swaybg -i [^ \"\x27]+' \"$HOME/.config/hypr/hyprland.lua\" 2>/dev/null | head -1 | awk '{print $3}' | sed 's#^~#'\"$HOME\"'#'"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const p = String(text || "").trim();
+                if (p.length > 0) {
+                    root.currentPath = p;
+                    for (let i = 0; i < wallpapers.count; i++) {
+                        if (wallpapers.get(i, "filePath") === p) {
+                            list.currentIndex = i;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
     }
 
     FolderListModel {
@@ -168,14 +189,16 @@ PanelWindow {
                 required property string filePath
                 required property int index
 
+                readonly property bool isCurrent: root.currentPath === filePath
+
                 width: list.width
                 height: 36
                 color: ListView.isCurrentItem ? root.colSel : "transparent"
 
                 Text {
                     anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter; right: parent.right; rightMargin: 10 }
-                    text: fileName
-                    color: ListView.isCurrentItem ? root.colFg : root.colDim
+                    text: (isCurrent ? "● " : "  ") + fileName
+                    color: ListView.isCurrentItem ? root.colFg : (isCurrent ? root.colFg : root.colDim)
                     font.family: root.mono
                     font.pixelSize: 15
                     elide: Text.ElideMiddle
