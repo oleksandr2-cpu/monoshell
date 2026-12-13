@@ -42,14 +42,84 @@ for f in "${FILES[@]}"; do
 done
 
 echo "Installed monoshell to: $DEST_DIR"
+
+# Optional: add Hyprland keybinds (Lua config only).
+add_hyprland_binds() {
+  local lua_conf="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprland.lua"
+  local conf="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprland.conf"
+
+  if [[ -f "$lua_conf" ]]; then
+    local changed=0
+    if ! grep -Fq 'qs ipc call launcher toggle' "$lua_conf"; then
+      cat >> "$lua_conf" <<'LUA'
+
+-- monoshell: launcher
+hl.bind(mainMod .. " + D", hl.dsp.exec_cmd("qs ipc call launcher toggle"))
+LUA
+      echo "Added launcher bind (SUPER+D) to $lua_conf"
+      changed=1
+    else
+      echo "Launcher bind already present in $lua_conf"
+    fi
+
+    if ! grep -Fq 'qs ipc call wallpaper toggle' "$lua_conf"; then
+      cat >> "$lua_conf" <<'LUA'
+
+-- monoshell: wallpaper switcher
+hl.bind(mainMod .. " + W", hl.dsp.exec_cmd("qs ipc call wallpaper toggle"))
+LUA
+      echo "Added wallpaper bind (SUPER+W) to $lua_conf"
+      changed=1
+    else
+      echo "Wallpaper bind already present in $lua_conf"
+    fi
+
+    if [[ "$changed" -eq 1 ]]; then
+      echo "Reload Hyprland to apply binds: hyprctl reload"
+    fi
+    return
+  fi
+
+  if [[ -f "$conf" ]]; then
+    local changed=0
+    if ! grep -Fq 'qs ipc call launcher toggle' "$conf"; then
+      cat >> "$conf" <<'CONF'
+
+# monoshell: launcher
+bind = $mainMod, D, exec, qs ipc call launcher toggle
+CONF
+      echo "Added launcher bind (SUPER+D) to $conf"
+      changed=1
+    else
+      echo "Launcher bind already present in $conf"
+    fi
+
+    if ! grep -Fq 'qs ipc call wallpaper toggle' "$conf"; then
+      cat >> "$conf" <<'CONF'
+
+# monoshell: wallpaper switcher
+bind = $mainMod, W, exec, qs ipc call wallpaper toggle
+CONF
+      echo "Added wallpaper bind (SUPER+W) to $conf"
+      changed=1
+    else
+      echo "Wallpaper bind already present in $conf"
+    fi
+
+    if [[ "$changed" -eq 1 ]]; then
+      echo "Reload Hyprland to apply binds: hyprctl reload"
+    fi
+    return
+  fi
+
+  echo "No Hyprland config found; skipped adding keybinds."
+  echo "Add manually:"
+  echo "  SUPER+D -> qs ipc call launcher toggle"
+  echo "  SUPER+W -> qs ipc call wallpaper toggle"
+}
+
+add_hyprland_binds
+
 echo
 echo "Run:"
 echo "  qs -n"
-echo
-echo "Hyprland autostart (~/.config/hypr/hyprland.lua):"
-echo "  hl.on(\"hyprland.start\", function()"
-echo "    hl.exec_cmd(\"qs -n\")"
-echo "  end)"
-echo
-echo "Launcher bind:"
-echo "  hl.bind(mainMod .. \" + D\", hl.dsp.exec_cmd(\"qs ipc call launcher toggle\"))"

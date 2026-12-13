@@ -38,6 +38,10 @@ cd monoshell
 
 The installer copies `shell.qml`, `Launcher.qml`, `WallpaperSwitcher.qml`, and `launcher_art.txt` into `~/.config/quickshell/` (existing files are backed up to `~/.config/quickshell/backup-<timestamp>/`).
 
+It also adds Hyprland keybinds (if missing) to `hyprland.lua` / `hyprland.conf`:
+- `SUPER + D` — launcher
+- `SUPER + W` — wallpaper switcher
+
 Then run the shell:
 
 ```sh
