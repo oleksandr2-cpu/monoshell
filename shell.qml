@@ -305,42 +305,6 @@ ShellRoot {
             color: theme.border
         }
 
-        // ---------- resources ----------
-        property real cpuUsage: 0
-        property real memUsage: 0
-        property string _prevCpu: ""
-
-        Process {
-            id: resProc
-            command: ["sh", "-c", "awk '/^cpu /{idle=$5+$6; total=0; for(i=2;i<=NF;i++) total+=$i; print total, idle; exit}' /proc/stat; awk '/MemTotal/{t=$2} /MemAvailable/{a=$2} END{if(t>0) printf \"%.0f\\n\", (t-a)*100/t; else print 0}' /proc/meminfo"]
-            stdout: StdioCollector {
-                onStreamFinished: {
-                    const parts = String(text || "").trim().split(/\s+/);
-                    if (parts.length >= 3) {
-                        const total = parseFloat(parts[0]);
-                        const idleAll = parseFloat(parts[1]);
-                        const mem = parseFloat(parts[2]);
-                        if (bar._prevCpu !== "") {
-                            const prev = bar._prevCpu.split(" ");
-                            const dt = total - parseFloat(prev[0]);
-                            const di = idleAll - parseFloat(prev[1]);
-                            if (dt > 0) bar.cpuUsage = Math.max(0, Math.min(100, ((dt - di) * 100.0) / dt));
-                        }
-                        bar._prevCpu = total + " " + idleAll;
-                        if (!isNaN(mem)) bar.memUsage = mem;
-                    }
-                }
-            }
-        }
-
-        Timer {
-            interval: 2000
-            running: true
-            repeat: true
-            triggeredOnStart: true
-            onTriggered: { resProc.running = false; resProc.running = true; }
-        }
-
         // ---------- left: workspaces + active window ----------
         Row {
             anchors {
@@ -392,13 +356,6 @@ ShellRoot {
                 width: 1
                 height: 12
                 color: theme.border
-            }
-
-            Text {
-                text: "CPU " + Math.round(bar.cpuUsage) + "%  RAM " + Math.round(bar.memUsage) + "%"
-                color: theme.dim
-                font.family: theme.font
-                font.pixelSize: 10
             }
 
             Text {
