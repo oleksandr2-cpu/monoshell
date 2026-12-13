@@ -92,7 +92,7 @@ Open settings from the gear button in the bar. Available options:
 - **Font** — cycle between JetBrainsMono Nerd Font, Iosevka Nerd Font, FiraCode Nerd Font, Hack Nerd Font, monospace
 - **Clock** — show/hide clock in the bar
 - **Language** — English, Ukrainian (`uk`), Polish (`pl`)
-- **Theme** — Matte Black, Gruvbox Dark, Catppuccin Mocha, Rose Pine (applies to bar, launcher, settings, power menu, wallpaper switcher)
+- **Theme** — Matte Black, Gruvbox Dark, Catppuccin Mocha, Rose Pine (applies to bar, launcher, settings, power menu, wallpaper switcher). When switching theme, wallpaper auto-adapts: uses `~/Pictures/Wallpapers/<themeName>.*` if present, otherwise applies a solid theme background color.
 
 Settings are saved to:
 

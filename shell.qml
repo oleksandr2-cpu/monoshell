@@ -612,6 +612,30 @@ ShellRoot {
         function hideMenu() { shown = false; }
         function toggle() { if (shown) hideMenu(); else showMenu(); }
 
+        function applyThemeWallpaper() {
+            const name = config.themeName;
+            const color = config.palette.bg;
+            const safeColor = String(color).replace(/'/g, "");
+            // Prefer a theme-named wallpaper in ~/Pictures/Wallpapers, else solid theme color.
+            const cmd = "set -e; " +
+                "dir=\"$HOME/Pictures/Wallpapers\"; " +
+                "found=''; " +
+                "for ext in jpg jpeg png webp; do " +
+                "  if [ -f \"$dir/" + name + ".$ext\" ]; then found=\"$dir/" + name + ".$ext\"; break; fi; " +
+                "done; " +
+                "pkill -x swaybg || true; " +
+                "if [ -n \"$found\" ]; then " +
+                "  swaybg -i \"$found\" -m fill >/tmp/swaybg.log 2>&1 & " +
+                "  newcmd=\"swaybg -i $found -m fill\"; " +
+                "else " +
+                "  swaybg -c '" + safeColor + "' >/tmp/swaybg.log 2>&1 & " +
+                "  newcmd=\"swaybg -c '" + safeColor + "'\"; " +
+                "fi; " +
+                "cfg=\"$HOME/.config/hypr/hyprland.lua\"; " +
+                "if [ -f \"$cfg\" ]; then sed -i \"s|swaybg .*\\\"|$newcmd\\\"|\" \"$cfg\"; fi";
+            Quickshell.execDetached(["sh", "-c", cmd]);
+        }
+
         function cycleFont(dir) {
             let i = fontOptions.indexOf(config.fontFamily);
             if (i < 0) i = 0;
@@ -640,6 +664,7 @@ ShellRoot {
             i = (i + dir + themeOptions.length) % themeOptions.length;
             config.themeName = themeOptions[i];
             config.save();
+            settingsMenu.applyThemeWallpaper();
         }
 
         function activateRow() {
