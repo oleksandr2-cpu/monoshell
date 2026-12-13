@@ -61,16 +61,7 @@ PanelWindow {
         if (!path || path.length === 0)
             return;
         root.currentWall = path;
-        if (cfg) {
-            cfg.sourceWallpaper = path;
-            cfg.save();
-            if (cfg.adaptWallpaper) {
-                cfg.applyThemeWallpaper();
-                hideSwitcher();
-                return;
-            }
-        }
-        // Apply original (no theme adaptation).
+        // Apply now and persist in hyprland.lua.
         const safe = path.replace(/'/g, "'\\''");
         Quickshell.execDetached(["sh", "-c",
             "pkill -x swaybg; swaybg -i '" + safe + "' -m fill >/tmp/swaybg.log 2>&1 & " +

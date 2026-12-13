@@ -36,8 +36,6 @@ ShellRoot {
             property bool showClock: true
             property string locale: "en"
             property string themeName: "matteBlack"
-            property string sourceWallpaper: ""
-            property bool adaptWallpaper: true
 
             readonly property var themes: ({
                 matteBlack: {
@@ -75,7 +73,6 @@ ShellRoot {
                       wallpaperHint: "Enter apply   Esc cancel   j/k or arrows navigate",
                       noSelection: "no selection", loading: "loading...", previewUnavailable: "preview unavailable",
                       settings: "Settings", font: "Font", clock: "Clock", language: "Language", theme: "Theme",
-                      adaptWallpaper: "Adapt wallpaper",
                       on: "On", off: "Off", close: "Close" },
                 uk: { power: "Живлення", logout: "Вийти", reboot: "Перезавантажити", shutdown: "Вимкнути",
                       powerHint: "Esc скасувати   Enter підтвердити", search: "Пошук...", noMatches: "немає збігів",
@@ -83,7 +80,6 @@ ShellRoot {
                       wallpaperHint: "Enter застосувати   Esc скасувати   j/k або стрілки",
                       noSelection: "нічого не вибрано", loading: "завантаження...", previewUnavailable: "попередній перегляд недоступний",
                       settings: "Налаштування", font: "Шрифт", clock: "Годинник", language: "Мова", theme: "Тема",
-                      adaptWallpaper: "Адаптувати шпалери",
                       on: "Увімк", off: "Вимк", close: "Закрити" },
                 pl: { power: "Zasilanie", logout: "Wyloguj", reboot: "Uruchom ponownie", shutdown: "Wyłącz",
                       powerHint: "Esc anuluj   Enter potwierdź", search: "Szukaj...", noMatches: "brak wyników",
@@ -91,7 +87,6 @@ ShellRoot {
                       wallpaperHint: "Enter zastosuj   Esc anuluj   j/k lub strzałki",
                       noSelection: "brak wyboru", loading: "ładowanie...", previewUnavailable: "podgląd niedostępny",
                       settings: "Ustawienia", font: "Czcionka", clock: "Zegar", language: "Język", theme: "Motyw",
-                      adaptWallpaper: "Dopasuj tapetę",
                       on: "Wł.", off: "Wył.", close: "Zamknij" }
             })
 
@@ -102,9 +97,7 @@ ShellRoot {
                     fontFamily: fontFamily,
                     showClock: showClock,
                     locale: locale,
-                    themeName: themeName,
-                    sourceWallpaper: sourceWallpaper,
-                    adaptWallpaper: adaptWallpaper
+                    themeName: themeName
                 }, null, 2));
             }
 
@@ -115,42 +108,9 @@ ShellRoot {
                     if (typeof o.showClock === "boolean") showClock = o.showClock;
                     if (typeof o.locale === "string" && locales[o.locale]) locale = o.locale;
                     if (typeof o.themeName === "string" && themes[o.themeName]) themeName = o.themeName;
-                    if (typeof o.sourceWallpaper === "string") sourceWallpaper = o.sourceWallpaper;
-                    if (typeof o.adaptWallpaper === "boolean") adaptWallpaper = o.adaptWallpaper;
                 } catch (e) {
                     console.log("monoshell config load failed:", e);
                 }
-            }
-
-            function applyThemeWallpaper() {
-                if (!adaptWallpaper)
-                    return;
-                const name = themeName;
-                const bg = String(palette.bg).replace(/'/g, "");
-                const fg = String(palette.fg).replace(/'/g, "");
-                const srcPath = String(sourceWallpaper || "").replace(/'/g, "'\\''");
-                const cmd = "set -e; " +
-                    "src='" + srcPath + "'; " +
-                    "if [ -z \"$src\" ] || [ ! -f \"$src\" ]; then " +
-                    "  src=$(grep -oE \"swaybg -i [^ ]+\" \"$HOME/.config/hypr/hyprland.lua\" 2>/dev/null | head -1 | awk '{print $3}' | sed \"s#^~#$HOME#\"); " +
-                    "fi; " +
-                    "cache=\"$HOME/.cache/monoshell/wallpapers\"; mkdir -p \"$cache\"; " +
-                    "out=\"$cache/" + name + ".jpg\"; " +
-                    "if [ -n \"$src\" ] && [ -f \"$src\" ] && command -v magick >/dev/null 2>&1; then " +
-                    "  magick \"$src\" -colorspace Gray -sigmoidal-contrast 5x50% " +
-                    "    \\( -size 1x2 xc:'" + bg + "' xc:'" + fg + "' +append -filter Cubic -resize 1x256! \\) " +
-                    "    -clut \"$out\"; " +
-                    "  pkill -x swaybg || true; " +
-                    "  swaybg -i \"$out\" -m fill >/tmp/swaybg.log 2>&1 & " +
-                    "  newcmd=\"swaybg -i $out -m fill\"; " +
-                    "else " +
-                    "  pkill -x swaybg || true; " +
-                    "  swaybg -c '" + bg + "' >/tmp/swaybg.log 2>&1 & " +
-                    "  newcmd=\"swaybg -c '" + bg + "'\"; " +
-                    "fi; " +
-                    "cfg=\"$HOME/.config/hypr/hyprland.lua\"; " +
-                    "if [ -f \"$cfg\" ]; then sed -i \"s|swaybg .*\\\"|$newcmd\\\"|\" \"$cfg\"; fi";
-                Quickshell.execDetached(["sh", "-c", cmd]);
             }
         }
 
@@ -681,13 +641,6 @@ ShellRoot {
             i = (i + dir + themeOptions.length) % themeOptions.length;
             config.themeName = themeOptions[i];
             config.save();
-            config.applyThemeWallpaper();
-        }
-
-        function toggleAdaptWallpaper() {
-            config.adaptWallpaper = !config.adaptWallpaper;
-            config.save();
-            if (config.adaptWallpaper) config.applyThemeWallpaper();
         }
 
         function activateRow() {
@@ -695,7 +648,6 @@ ShellRoot {
             else if (currentIndex === 1) toggleClock();
             else if (currentIndex === 2) cycleLocale(1);
             else if (currentIndex === 3) cycleTheme(1);
-            else if (currentIndex === 4) toggleAdaptWallpaper();
         }
 
         function adjustRow(dir) {
@@ -703,7 +655,6 @@ ShellRoot {
             else if (currentIndex === 1) toggleClock();
             else if (currentIndex === 2) cycleLocale(dir);
             else if (currentIndex === 3) cycleTheme(dir);
-            else if (currentIndex === 4) toggleAdaptWallpaper();
         }
 
         Timer { id: settingsTimer; interval: 50; onTriggered: settingsBox.forceActiveFocus() }
@@ -721,7 +672,7 @@ ShellRoot {
 
             Keys.onPressed: (event) => {
                 if (event.key === Qt.Key_Escape) { settingsMenu.hideMenu(); event.accepted = true; }
-                else if (event.key === Qt.Key_Down || event.key === Qt.Key_J) { settingsMenu.currentIndex = Math.min(settingsMenu.currentIndex + 1, 4); event.accepted = true; }
+                else if (event.key === Qt.Key_Down || event.key === Qt.Key_J) { settingsMenu.currentIndex = Math.min(settingsMenu.currentIndex + 1, 3); event.accepted = true; }
                 else if (event.key === Qt.Key_Up || event.key === Qt.Key_K) { settingsMenu.currentIndex = Math.max(settingsMenu.currentIndex - 1, 0); event.accepted = true; }
                 else if (event.key === Qt.Key_Right || event.key === Qt.Key_L || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) { settingsMenu.adjustRow(1); event.accepted = true; }
                 else if (event.key === Qt.Key_Left || event.key === Qt.Key_H) { settingsMenu.adjustRow(-1); event.accepted = true; }
@@ -747,8 +698,7 @@ ShellRoot {
                         { label: config.t.font, value: config.fontFamily },
                         { label: config.t.clock, value: config.showClock ? config.t.on : config.t.off },
                         { label: config.t.language, value: ({en:"English", uk:"Українська", pl:"Polski"})[config.locale] || "English" },
-                        { label: config.t.theme, value: config.palette.name },
-                        { label: config.t.adaptWallpaper, value: config.adaptWallpaper ? config.t.on : config.t.off }
+                        { label: config.t.theme, value: config.palette.name }
                     ]
 
                     delegate: Rectangle {
