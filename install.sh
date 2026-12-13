@@ -43,13 +43,27 @@ done
 
 echo "Installed monoshell to: $DEST_DIR"
 
-# Optional: add Hyprland keybinds (Lua config only).
+# Optional: add Hyprland autostart + keybinds.
 add_hyprland_binds() {
   local lua_conf="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprland.lua"
   local conf="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprland.conf"
 
   if [[ -f "$lua_conf" ]]; then
     local changed=0
+    if ! grep -Fq 'qs -n' "$lua_conf"; then
+      cat >> "$lua_conf" <<'LUA'
+
+-- monoshell: autostart
+hl.on("hyprland.start", function()
+    hl.exec_cmd("qs -n")
+end)
+LUA
+      echo "Added autostart (qs -n) to $lua_conf"
+      changed=1
+    else
+      echo "Autostart already present in $lua_conf"
+    fi
+
     if ! grep -Fq 'qs ipc call launcher toggle' "$lua_conf"; then
       cat >> "$lua_conf" <<'LUA'
 
@@ -82,6 +96,18 @@ LUA
 
   if [[ -f "$conf" ]]; then
     local changed=0
+    if ! grep -Fq 'qs -n' "$conf"; then
+      cat >> "$conf" <<'CONF'
+
+# monoshell: autostart
+exec-once = qs -n
+CONF
+      echo "Added autostart (qs -n) to $conf"
+      changed=1
+    else
+      echo "Autostart already present in $conf"
+    fi
+
     if ! grep -Fq 'qs ipc call launcher toggle' "$conf"; then
       cat >> "$conf" <<'CONF'
 

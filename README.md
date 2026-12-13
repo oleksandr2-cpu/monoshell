@@ -66,15 +66,12 @@ git pull
 
 ## Hyprland setup
 
-Autostart the bar/launcher (in `~/.config/hypr/hyprland.lua`):
+The installer automatically adds (if missing):
+- autostart: `qs -n`
+- `SUPER + D` — launcher toggle
+- `SUPER + W` — wallpaper switcher toggle
 
-```lua
-hl.on("hyprland.start", function()
-    hl.exec_cmd("qs -n")
-end)
-```
-
-The installer adds `SUPER+D` (launcher) and `SUPER+W` (wallpaper switcher) keybinds automatically. Reload Hyprland after install if needed:
+Reload Hyprland after install if needed:
 
 ```sh
 hyprctl reload
