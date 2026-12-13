@@ -1,4 +1,4 @@
-// Monochrome wallpaper switcher overlay.
+// Monochrome wallpaper switcher overlay with preview.
 // Lists images from ~/Pictures/Wallpapers and applies with swaybg.
 
 import QtQuick
@@ -13,6 +13,7 @@ PanelWindow {
     property bool shown: false
     property string wallpapersDir: Quickshell.env("HOME") + "/Pictures/Wallpapers"
     property string currentWall: ""
+    property string selectedPath: ""
 
     readonly property color colBg: "#000000"
     readonly property color colBorder: "#ffffff"
@@ -35,6 +36,13 @@ PanelWindow {
     function hideSwitcher() { shown = false; }
     function toggle() { if (shown) hideSwitcher(); else showSwitcher(); }
 
+    function syncSelection() {
+        if (list.currentIndex >= 0 && list.currentIndex < wallpapers.count)
+            root.selectedPath = wallpapers.get(list.currentIndex, "filePath");
+        else
+            root.selectedPath = "";
+    }
+
     function applyWallpaper(path) {
         if (!path || path.length === 0)
             return;
@@ -51,7 +59,7 @@ PanelWindow {
     Timer {
         id: focusTimer
         interval: 50
-        onTriggered: list.forceActiveFocus()
+        onTriggered: { list.forceActiveFocus(); root.syncSelection(); }
     }
 
     FolderListModel {
@@ -61,6 +69,13 @@ PanelWindow {
         showDirs: false
         showHidden: false
         sortField: FolderListModel.Name
+        onCountChanged: {
+            if (list.currentIndex >= count)
+                list.currentIndex = count - 1;
+            if (list.currentIndex < 0 && count > 0)
+                list.currentIndex = 0;
+            root.syncSelection();
+        }
     }
 
     MouseArea { anchors.fill: parent; onClicked: root.hideSwitcher() }
@@ -68,14 +83,15 @@ PanelWindow {
     Rectangle {
         id: box
         anchors.centerIn: parent
-        width: 520
-        height: Math.min(520, header.implicitHeight + list.contentHeight + 56)
+        width: Math.min(980, parent.width - 120)
+        height: Math.min(560, parent.height - 120)
         color: root.colBg
         border.width: 1
         border.color: root.colBorder
 
         MouseArea { anchors.fill: parent }
 
+        // Header
         Column {
             id: header
             anchors { left: parent.left; right: parent.right; top: parent.top; margins: 24 }
@@ -99,23 +115,26 @@ PanelWindow {
             Rectangle { width: parent.width; height: 1; color: "#5a5a5a" }
         }
 
+        // Left: list
         ListView {
             id: list
             anchors {
                 left: parent.left
-                right: parent.right
                 top: header.bottom
                 bottom: hint.top
                 margins: 24
-                topMargin: 10
+                topMargin: 14
                 bottomMargin: 10
             }
+            width: Math.round((box.width - 72) * 0.38)
             clip: true
             model: wallpapers
             currentIndex: 0
             spacing: 2
             boundsBehavior: Flickable.StopAtBounds
             highlightMoveDuration: 0
+
+            onCurrentIndexChanged: root.syncSelection()
 
             Keys.onPressed: (event) => {
                 if (event.key === Qt.Key_Escape) { root.hideSwitcher(); event.accepted = true; }
@@ -161,6 +180,87 @@ PanelWindow {
                 color: "#7a7a7a"
                 font.family: root.mono
                 font.pixelSize: 14
+            }
+        }
+
+        // Divider
+        Rectangle {
+            id: divider
+            anchors {
+                top: header.bottom
+                bottom: hint.top
+                left: list.right
+                topMargin: 14
+                bottomMargin: 10
+                leftMargin: 12
+            }
+            width: 1
+            color: "#333333"
+        }
+
+        // Right: preview
+        Item {
+            id: previewPane
+            anchors {
+                top: header.bottom
+                bottom: hint.top
+                left: divider.right
+                right: parent.right
+                margins: 24
+                topMargin: 14
+                bottomMargin: 10
+                leftMargin: 12
+            }
+
+            Rectangle {
+                id: previewFrame
+                anchors {
+                    top: parent.top
+                    left: parent.left
+                    right: parent.right
+                    bottom: previewName.top
+                    bottomMargin: 10
+                }
+                color: "#0a0a0a"
+                border.width: 1
+                border.color: "#333333"
+
+                Image {
+                    id: previewImage
+                    anchors.fill: parent
+                    anchors.margins: 1
+                    source: root.selectedPath !== "" ? "file://" + root.selectedPath : ""
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                    smooth: true
+                    cache: true
+                    sourceSize.width: Math.round(width * 2)
+                    sourceSize.height: Math.round(height * 2)
+                }
+
+                Text {
+                    anchors.centerIn: parent
+                    visible: previewImage.status !== Image.Ready
+                    text: root.selectedPath === "" ? "no selection" : (previewImage.status === Image.Loading ? "loading..." : "preview unavailable")
+                    color: "#7a7a7a"
+                    font.family: root.mono
+                    font.pixelSize: 13
+                }
+            }
+
+            Text {
+                id: previewName
+                anchors {
+                    left: parent.left
+                    right: parent.right
+                    bottom: parent.bottom
+                }
+                text: root.selectedPath !== "" ? root.selectedPath.split("/").pop() : ""
+                color: root.colDim
+                font.family: root.mono
+                font.pixelSize: 12
+                elide: Text.ElideMiddle
+                horizontalAlignment: Text.AlignHCenter
             }
         }
 
