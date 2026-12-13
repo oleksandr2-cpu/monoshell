@@ -95,6 +95,8 @@ Open settings from the gear button in the bar. Available options:
 - **Theme** — Matte Black, Gruvbox Dark, Catppuccin Mocha, Rose Pine (applies to bar, launcher, settings, power menu, wallpaper switcher).
 - **Wallpaper colors** — (off by default) when enabled, extracts colors from the current wallpaper (ImageMagick) and applies them to bar, launcher, wallpaper switcher, settings, and power menu.
 
+> **WARNING:** Don't use the Wallpaper colors feature with dark wallpapers applied — it may look awful. Use it only on bright/colored wallpapers.
+
 Settings are saved to:
 
 ```text
