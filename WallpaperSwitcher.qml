@@ -61,11 +61,20 @@ PanelWindow {
         if (!path || path.length === 0)
             return;
         root.currentWall = path;
-        // Apply now and persist in hyprland.lua.
+        if (cfg) {
+            cfg.sourceWallpaper = path;
+            cfg.save();
+            if (cfg.adaptWallpaper) {
+                cfg.applyThemeWallpaper();
+                hideSwitcher();
+                return;
+            }
+        }
+        // Apply original (no theme adaptation).
         const safe = path.replace(/'/g, "'\\''");
         Quickshell.execDetached(["sh", "-c",
             "pkill -x swaybg; swaybg -i '" + safe + "' -m fill >/tmp/swaybg.log 2>&1 & " +
-            "sed -i \"s|swaybg -i .* -m fill|swaybg -i " + safe.replace(/\\/g, "\\\\").replace(/&/g, "\\&").replace(/\|/g, "\\|") + " -m fill|\" \"$HOME/.config/hypr/hyprland.lua\""
+            "sed -i \"s|swaybg .*\\\"|swaybg -i " + safe.replace(/\\/g, "\\\\").replace(/&/g, "\\&").replace(/\|/g, "\\|") + " -m fill\\\"|\" \"$HOME/.config/hypr/hyprland.lua\""
         ]);
         hideSwitcher();
     }

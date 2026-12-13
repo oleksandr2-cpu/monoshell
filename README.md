@@ -19,11 +19,12 @@ Monochrome palette (near-black background, white/gray text), `Iosevka Nerd Font`
 - PipeWire + WirePlumber (`wpctl`) for volume control
 - A Nerd Font (e.g. `ttf-jetbrains-mono-nerd` / `ttf-iosevka-nerd`)
 - `kitty` (used to launch terminal apps from the launcher)
+- `imagemagick` (optional, for theme-adaptive wallpaper recoloring)
 
 Arch Linux:
 
 ```sh
-sudo pacman -S --needed quickshell pipewire wireplumber kitty ttf-jetbrains-mono-nerd
+sudo pacman -S --needed quickshell pipewire wireplumber kitty ttf-jetbrains-mono-nerd imagemagick
 ```
 
 ## Install
@@ -92,7 +93,8 @@ Open settings from the gear button in the bar. Available options:
 - **Font** — cycle between JetBrainsMono Nerd Font, Iosevka Nerd Font, FiraCode Nerd Font, Hack Nerd Font, monospace
 - **Clock** — show/hide clock in the bar
 - **Language** — English, Ukrainian (`uk`), Polish (`pl`)
-- **Theme** — Matte Black, Gruvbox Dark, Catppuccin Mocha, Rose Pine (applies to bar, launcher, settings, power menu, wallpaper switcher). When switching theme, wallpaper auto-adapts: uses `~/Pictures/Wallpapers/<themeName>.*` if present, otherwise applies a solid theme background color.
+- **Theme** — Matte Black, Gruvbox Dark, Catppuccin Mocha, Rose Pine (applies to bar, launcher, settings, power menu, wallpaper switcher).
+- **Adapt wallpaper** — when enabled, switching theme recolors the current/source wallpaper to match the theme (gradient-map/duotone via ImageMagick), like pywal-style adaptation. The result is cached in `~/.cache/monoshell/wallpapers/`.
 
 Settings are saved to:
 
