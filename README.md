@@ -16,7 +16,6 @@ Monochrome palette (near-black background, white/gray text), `Iosevka Nerd Font`
 - Hyprland (workspace/window integration uses `Quickshell.Hyprland` + Hyprland IPC)
 - PipeWire + WirePlumber (`wpctl`) for volume control
 - A Nerd Font (e.g. `ttf-jetbrains-mono-nerd` / `ttf-iosevka-nerd`)
-- (no GNOME/zenity dependency; power menu is built in)
 - `kitty` (used to launch terminal apps from the launcher)
 
 Arch Linux:
@@ -27,20 +26,23 @@ sudo pacman -S --needed quickshell pipewire wireplumber kitty ttf-jetbrains-mono
 
 ## Install
 
-Clone the repo:
+Clone the repo and run the installer:
 
 ```sh
 git clone https://github.com/oleksandr2-cpu/monoshell.git
 cd monoshell
+./install.sh
 ```
 
-Run it directly (no install needed):
+The installer copies `shell.qml`, `Launcher.qml`, and `launcher_art.txt` into `~/.config/quickshell/` (existing files are backed up to `~/.config/quickshell/backup-<timestamp>/`).
+
+Then run the shell:
 
 ```sh
-qs -p .
+qs -n
 ```
 
-Or install it as your Quickshell config:
+### Manual install
 
 ```sh
 mkdir -p ~/.config/quickshell
@@ -48,12 +50,12 @@ cp shell.qml Launcher.qml launcher_art.txt ~/.config/quickshell/
 qs -n
 ```
 
-To update later:
+### Update
 
 ```sh
 cd monoshell
 git pull
-cp shell.qml Launcher.qml launcher_art.txt ~/.config/quickshell/
+./install.sh
 ```
 
 ## Hyprland setup
@@ -83,6 +85,7 @@ hyprctl reload
 - `shell.qml` — shell root + bar
 - `Launcher.qml` — launcher overlay window (imported by `shell.qml`)
 - `launcher_art.txt` — ASCII art shown in the launcher
+- `install.sh` — installer script (copies shell files into `~/.config/quickshell/`)
 
 ## Notes
 
