@@ -25,11 +25,15 @@ PanelWindow {
         previewUnavailable: "preview unavailable"
     })
 
-    readonly property color colBg: "#000000"
-    readonly property color colBorder: "#ffffff"
-    readonly property color colFg: "#f2f2f2"
-    readonly property color colDim: "#c9c9c9"
-    readonly property color colSel: "#2a2a2a"
+    readonly property var p: cfg ? cfg.palette : ({
+        panelBg: "#000000", borderStrong: "#ffffff", fg: "#f2f2f2",
+        text: "#c9c9c9", dim: "#7a7a7a", sel: "#2a2a2a", border: "#333333", bg: "#0a0a0a"
+    })
+    readonly property color colBg: p.panelBg
+    readonly property color colBorder: p.borderStrong
+    readonly property color colFg: p.fg
+    readonly property color colDim: p.text
+    readonly property color colSel: p.sel
     readonly property string mono: cfg ? cfg.fontFamily : "Iosevka Nerd Font"
 
     visible: shown
@@ -116,13 +120,13 @@ PanelWindow {
 
             Text {
                 text: root.wallpapersDir
-                color: "#7a7a7a"
+                color: root.colDim
                 font.family: root.mono
                 font.pixelSize: 11
                 bottomPadding: 8
             }
 
-            Rectangle { width: parent.width; height: 1; color: "#5a5a5a" }
+            Rectangle { width: parent.width; height: 1; color: root.p.border }
         }
 
         // Left: list
@@ -169,7 +173,7 @@ PanelWindow {
                 Text {
                     anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter; right: parent.right; rightMargin: 10 }
                     text: fileName
-                    color: ListView.isCurrentItem ? "#ffffff" : root.colDim
+                    color: ListView.isCurrentItem ? root.colFg : root.colDim
                     font.family: root.mono
                     font.pixelSize: 15
                     elide: Text.ElideMiddle
@@ -187,7 +191,7 @@ PanelWindow {
                 anchors.centerIn: parent
                 visible: wallpapers.count === 0
                 text: root.t.noWallpapers
-                color: "#7a7a7a"
+                color: root.colDim
                 font.family: root.mono
                 font.pixelSize: 14
             }
@@ -205,7 +209,7 @@ PanelWindow {
                 leftMargin: 12
             }
             width: 1
-            color: "#333333"
+            color: root.p.border
         }
 
         // Right: preview
@@ -231,9 +235,9 @@ PanelWindow {
                     bottom: previewName.top
                     bottomMargin: 10
                 }
-                color: "#0a0a0a"
+                color: root.p.bg
                 border.width: 1
-                border.color: "#333333"
+                border.color: root.p.border
 
                 Image {
                     id: previewImage
@@ -252,7 +256,7 @@ PanelWindow {
                     anchors.centerIn: parent
                     visible: previewImage.status !== Image.Ready
                     text: root.selectedPath === "" ? root.t.noSelection : (previewImage.status === Image.Loading ? root.t.loading : root.t.previewUnavailable)
-                    color: "#7a7a7a"
+                    color: root.colDim
                     font.family: root.mono
                     font.pixelSize: 13
                 }
@@ -278,7 +282,7 @@ PanelWindow {
             id: hint
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 24; bottomMargin: 16 }
             text: root.t.wallpaperHint
-            color: "#6a6a6a"
+            color: root.colDim
             font.family: root.mono
             font.pixelSize: 11
         }

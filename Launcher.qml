@@ -17,15 +17,17 @@ PanelWindow {
     readonly property string mono: cfg ? cfg.fontFamily : "Iosevka Nerd Font"
     property var launchCounts: ({})
 
-    // Qt's 8-digit color syntax is #AARRGGBB. Keep the panel nearly opaque
-    // so windows underneath cannot show through the launcher.
-    readonly property color colBg: "#000000"
-    readonly property color colBorder: "#ffffff"
-    readonly property color colFg: "#f2f2f2"
-    readonly property color colText: "#c9c9c9"
-    readonly property color colDim: "#8a8a8a"
-    readonly property color colFaint: "#5f5f5f"
-    readonly property color colSel: "#2a2a2a"
+    readonly property var p: cfg ? cfg.palette : ({
+        panelBg: "#000000", panelBgAlpha: "#0c0c0cf2", borderStrong: "#ffffff",
+        fg: "#f2f2f2", text: "#c9c9c9", dim: "#8a8a8a", faint: "#5f5f5f", sel: "#2a2a2a", border: "#333333", bg: "#0b0b0b"
+    })
+    readonly property color colBg: p.panelBg
+    readonly property color colBorder: p.borderStrong
+    readonly property color colFg: p.fg
+    readonly property color colText: p.text
+    readonly property color colDim: p.dim
+    readonly property color colFaint: p.faint
+    readonly property color colSel: p.sel
 
 
     visible: shown
@@ -304,7 +306,7 @@ PanelWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: queryInput.text.length === 0
                     text: launcher.t.search
-                    color: "#7a7a7a"
+                    color: launcher.colDim
                     font.family: launcher.mono
                     font.pixelSize: 20
                 }
@@ -381,7 +383,7 @@ PanelWindow {
                             height: 28
                             verticalAlignment: Text.AlignVCenter
                             text: row.modelData.name
-                            color: ListView.isCurrentItem ? "#ffffff" : launcher.colText
+                            color: ListView.isCurrentItem ? launcher.colFg : launcher.colText
                             font.family: launcher.mono
                             font.pixelSize: 19
                             elide: Text.ElideRight

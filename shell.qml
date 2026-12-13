@@ -35,6 +35,36 @@ ShellRoot {
             property string fontFamily: "JetBrainsMono Nerd Font"
             property bool showClock: true
             property string locale: "en"
+            property string themeName: "matteBlack"
+
+            readonly property var themes: ({
+                matteBlack: {
+                    name: "Matte Black",
+                    bg: "#0b0b0b", panelBg: "#000000", panelBgAlpha: "#0c0c0cf2",
+                    fg: "#f2f2f2", text: "#c9c9c9", dim: "#9a9a9a", faint: "#4d4d4d",
+                    hover: "#1d1d1d", sel: "#2a2a2a", border: "#262626", borderStrong: "#ffffff"
+                },
+                gruvboxDark: {
+                    name: "Gruvbox Dark",
+                    bg: "#282828", panelBg: "#1d2021", panelBgAlpha: "#282828f2",
+                    fg: "#ebdbb2", text: "#d5c4a1", dim: "#bdae93", faint: "#665c54",
+                    hover: "#3c3836", sel: "#504945", border: "#504945", borderStrong: "#ebdbb2"
+                },
+                catppuccinMocha: {
+                    name: "Catppuccin Mocha",
+                    bg: "#1e1e2e", panelBg: "#181825", panelBgAlpha: "#1e1e2ef2",
+                    fg: "#cdd6f4", text: "#bac2de", dim: "#a6adc8", faint: "#585b70",
+                    hover: "#313244", sel: "#45475a", border: "#45475a", borderStrong: "#cdd6f4"
+                },
+                rosePine: {
+                    name: "Rose Pine",
+                    bg: "#191724", panelBg: "#1f1d2e", panelBgAlpha: "#191724f2",
+                    fg: "#e0def4", text: "#e0def4", dim: "#908caa", faint: "#6e6a86",
+                    hover: "#26233a", sel: "#403d52", border: "#403d52", borderStrong: "#e0def4"
+                }
+            })
+
+            readonly property var palette: themes[themeName] || themes.matteBlack
 
             readonly property var locales: ({
                 en: { power: "Power", logout: "Logout", reboot: "Reboot", shutdown: "Shutdown",
@@ -42,21 +72,21 @@ ShellRoot {
                       wallpapers: "Wallpapers", noWallpapers: "no wallpapers found",
                       wallpaperHint: "Enter apply   Esc cancel   j/k or arrows navigate",
                       noSelection: "no selection", loading: "loading...", previewUnavailable: "preview unavailable",
-                      settings: "Settings", font: "Font", clock: "Clock", language: "Language",
+                      settings: "Settings", font: "Font", clock: "Clock", language: "Language", theme: "Theme",
                       on: "On", off: "Off", close: "Close" },
                 uk: { power: "Живлення", logout: "Вийти", reboot: "Перезавантажити", shutdown: "Вимкнути",
                       powerHint: "Esc скасувати   Enter підтвердити", search: "Пошук...", noMatches: "немає збігів",
                       wallpapers: "Шпалери", noWallpapers: "шпалер не знайдено",
                       wallpaperHint: "Enter застосувати   Esc скасувати   j/k або стрілки",
                       noSelection: "нічого не вибрано", loading: "завантаження...", previewUnavailable: "попередній перегляд недоступний",
-                      settings: "Налаштування", font: "Шрифт", clock: "Годинник", language: "Мова",
+                      settings: "Налаштування", font: "Шрифт", clock: "Годинник", language: "Мова", theme: "Тема",
                       on: "Увімк", off: "Вимк", close: "Закрити" },
                 pl: { power: "Zasilanie", logout: "Wyloguj", reboot: "Uruchom ponownie", shutdown: "Wyłącz",
                       powerHint: "Esc anuluj   Enter potwierdź", search: "Szukaj...", noMatches: "brak wyników",
                       wallpapers: "Tapety", noWallpapers: "nie znaleziono tapet",
                       wallpaperHint: "Enter zastosuj   Esc anuluj   j/k lub strzałki",
                       noSelection: "brak wyboru", loading: "ładowanie...", previewUnavailable: "podgląd niedostępny",
-                      settings: "Ustawienia", font: "Czcionka", clock: "Zegar", language: "Język",
+                      settings: "Ustawienia", font: "Czcionka", clock: "Zegar", language: "Język", theme: "Motyw",
                       on: "Wł.", off: "Wył.", close: "Zamknij" }
             })
 
@@ -66,7 +96,8 @@ ShellRoot {
                 configFile.setText(JSON.stringify({
                     fontFamily: fontFamily,
                     showClock: showClock,
-                    locale: locale
+                    locale: locale,
+                    themeName: themeName
                 }, null, 2));
             }
 
@@ -76,6 +107,7 @@ ShellRoot {
                     if (typeof o.fontFamily === "string" && o.fontFamily.length > 0) fontFamily = o.fontFamily;
                     if (typeof o.showClock === "boolean") showClock = o.showClock;
                     if (typeof o.locale === "string" && locales[o.locale]) locale = o.locale;
+                    if (typeof o.themeName === "string" && themes[o.themeName]) themeName = o.themeName;
                 } catch (e) {
                     console.log("monoshell config load failed:", e);
                 }
@@ -92,12 +124,17 @@ ShellRoot {
 
         QtObject {
             id: theme
-            readonly property color bg: "#0b0b0b"
-            readonly property color fg: "#f2f2f2"
-            readonly property color dim: "#9a9a9a"
-            readonly property color faint: "#4d4d4d"
-            readonly property color hover: "#1d1d1d"
-            readonly property color border: "#262626"
+            readonly property color bg: config.palette.bg
+            readonly property color fg: config.palette.fg
+            readonly property color dim: config.palette.dim
+            readonly property color faint: config.palette.faint
+            readonly property color hover: config.palette.hover
+            readonly property color border: config.palette.border
+            readonly property color panelBg: config.palette.panelBg
+            readonly property color panelBgAlpha: config.palette.panelBgAlpha
+            readonly property color text: config.palette.text
+            readonly property color sel: config.palette.sel
+            readonly property color borderStrong: config.palette.borderStrong
             readonly property string font: config.fontFamily
         }
 
@@ -484,9 +521,9 @@ ShellRoot {
             anchors.centerIn: parent
             width: 320
             height: pmCol.implicitHeight + 48
-            color: "#000000"
+            color: theme.panelBg
             border.width: 1
-            border.color: "#ffffff"
+            border.color: theme.borderStrong
             focus: powerMenu.shown
 
             Keys.onPressed: (event) => {
@@ -505,7 +542,7 @@ ShellRoot {
 
                 Text {
                     text: config.t.power
-                    color: "#f2f2f2"
+                    color: theme.fg
                     font.family: config.fontFamily
                     font.pixelSize: 20
                     bottomPadding: 10
@@ -518,12 +555,12 @@ ShellRoot {
                         required property int index
                         width: pmCol.width
                         height: 40
-                        color: powerMenu.currentIndex === index ? "#2a2a2a" : "transparent"
+                        color: powerMenu.currentIndex === index ? theme.sel : "transparent"
 
                         Text {
                             anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter }
                             text: modelData.label
-                            color: powerMenu.currentIndex === index ? "#ffffff" : "#c9c9c9"
+                            color: powerMenu.currentIndex === index ? theme.fg : theme.text
                             font.family: config.fontFamily
                             font.pixelSize: 17
                         }
@@ -539,7 +576,7 @@ ShellRoot {
 
                 Text {
                     text: config.t.powerHint
-                    color: "#6a6a6a"
+                    color: theme.dim
                     font.family: config.fontFamily
                     font.pixelSize: 11
                     topPadding: 10
@@ -616,14 +653,14 @@ ShellRoot {
             anchors.centerIn: parent
             width: 460
             height: settingsCol.implicitHeight + 48
-            color: "#000000"
+            color: theme.panelBg
             border.width: 1
-            border.color: "#ffffff"
+            border.color: theme.borderStrong
             focus: settingsMenu.shown
 
             Keys.onPressed: (event) => {
                 if (event.key === Qt.Key_Escape) { settingsMenu.hideMenu(); event.accepted = true; }
-                else if (event.key === Qt.Key_Down || event.key === Qt.Key_J) { settingsMenu.currentIndex = Math.min(settingsMenu.currentIndex + 1, 2); event.accepted = true; }
+                else if (event.key === Qt.Key_Down || event.key === Qt.Key_J) { settingsMenu.currentIndex = Math.min(settingsMenu.currentIndex + 1, 3); event.accepted = true; }
                 else if (event.key === Qt.Key_Up || event.key === Qt.Key_K) { settingsMenu.currentIndex = Math.max(settingsMenu.currentIndex - 1, 0); event.accepted = true; }
                 else if (event.key === Qt.Key_Right || event.key === Qt.Key_L || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) { settingsMenu.adjustRow(1); event.accepted = true; }
                 else if (event.key === Qt.Key_Left || event.key === Qt.Key_H) { settingsMenu.adjustRow(-1); event.accepted = true; }
@@ -638,7 +675,7 @@ ShellRoot {
 
                 Text {
                     text: config.t.settings
-                    color: "#f2f2f2"
+                    color: theme.fg
                     font.family: config.fontFamily
                     font.pixelSize: 20
                     bottomPadding: 10
@@ -656,12 +693,12 @@ ShellRoot {
                         required property int index
                         width: settingsCol.width
                         height: 38
-                        color: settingsMenu.currentIndex === index ? "#2a2a2a" : "transparent"
+                        color: settingsMenu.currentIndex === index ? theme.sel : "transparent"
 
                         Text {
                             anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter }
                             text: modelData.label
-                            color: settingsMenu.currentIndex === index ? "#ffffff" : "#c9c9c9"
+                            color: settingsMenu.currentIndex === index ? theme.fg : theme.text
                             font.family: config.fontFamily
                             font.pixelSize: 15
                         }
@@ -669,7 +706,7 @@ ShellRoot {
                         Text {
                             anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
                             text: modelData.value
-                            color: settingsMenu.currentIndex === index ? "#ffffff" : "#8a8a8a"
+                            color: settingsMenu.currentIndex === index ? theme.fg : theme.dim
                             font.family: config.fontFamily
                             font.pixelSize: 14
                         }
@@ -685,7 +722,7 @@ ShellRoot {
 
                 Text {
                     text: config.t.close + ": Esc   ←/→ change"
-                    color: "#6a6a6a"
+                    color: theme.dim
                     font.family: config.fontFamily
                     font.pixelSize: 11
                     topPadding: 10
