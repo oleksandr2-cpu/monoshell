@@ -11,6 +11,10 @@ PanelWindow {
 
     property bool shown: false
     property var results: []
+    property var cfg: null
+
+    readonly property var t: cfg ? cfg.t : ({ search: "Search...", noMatches: "no matches" })
+    readonly property string mono: cfg ? cfg.fontFamily : "Iosevka Nerd Font"
     property var launchCounts: ({})
 
     // Qt's 8-digit color syntax is #AARRGGBB. Keep the panel nearly opaque
@@ -22,7 +26,7 @@ PanelWindow {
     readonly property color colDim: "#8a8a8a"
     readonly property color colFaint: "#5f5f5f"
     readonly property color colSel: "#2a2a2a"
-    readonly property string mono: "Iosevka Nerd Font"
+
 
     visible: shown
     color: "transparent"
@@ -299,7 +303,7 @@ PanelWindow {
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: queryInput.text.length === 0
-                    text: "Search..."
+                    text: launcher.t.search
                     color: "#7a7a7a"
                     font.family: launcher.mono
                     font.pixelSize: 20
@@ -404,7 +408,7 @@ PanelWindow {
             Text {
                 anchors.centerIn: appList
                 visible: launcher.results.length === 0
-                text: "no matches"
+                text: launcher.t.noMatches
                 color: launcher.colFaint
                 font.family: launcher.mono
                 font.pixelSize: 19

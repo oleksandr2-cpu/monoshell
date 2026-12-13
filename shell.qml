@@ -31,6 +31,66 @@ ShellRoot {
         color: theme.bg
 
         QtObject {
+            id: config
+            property string fontFamily: "JetBrainsMono Nerd Font"
+            property bool showClock: true
+            property string locale: "en"
+
+            readonly property var locales: ({
+                en: { power: "Power", logout: "Logout", reboot: "Reboot", shutdown: "Shutdown",
+                      powerHint: "Esc cancel   Enter confirm", search: "Search...", noMatches: "no matches",
+                      wallpapers: "Wallpapers", noWallpapers: "no wallpapers found",
+                      wallpaperHint: "Enter apply   Esc cancel   j/k or arrows navigate",
+                      noSelection: "no selection", loading: "loading...", previewUnavailable: "preview unavailable",
+                      settings: "Settings", font: "Font", clock: "Clock", language: "Language",
+                      on: "On", off: "Off", close: "Close" },
+                uk: { power: "Живлення", logout: "Вийти", reboot: "Перезавантажити", shutdown: "Вимкнути",
+                      powerHint: "Esc скасувати   Enter підтвердити", search: "Пошук...", noMatches: "немає збігів",
+                      wallpapers: "Шпалери", noWallpapers: "шпалер не знайдено",
+                      wallpaperHint: "Enter застосувати   Esc скасувати   j/k або стрілки",
+                      noSelection: "нічого не вибрано", loading: "завантаження...", previewUnavailable: "попередній перегляд недоступний",
+                      settings: "Налаштування", font: "Шрифт", clock: "Годинник", language: "Мова",
+                      on: "Увімк", off: "Вимк", close: "Закрити" },
+                pl: { power: "Zasilanie", logout: "Wyloguj", reboot: "Uruchom ponownie", shutdown: "Wyłącz",
+                      powerHint: "Esc anuluj   Enter potwierdź", search: "Szukaj...", noMatches: "brak wyników",
+                      wallpapers: "Tapety", noWallpapers: "nie znaleziono tapet",
+                      wallpaperHint: "Enter zastosuj   Esc anuluj   j/k lub strzałki",
+                      noSelection: "brak wyboru", loading: "ładowanie...", previewUnavailable: "podgląd niedostępny",
+                      settings: "Ustawienia", font: "Czcionka", clock: "Zegar", language: "Język",
+                      on: "Wł.", off: "Wył.", close: "Zamknij" }
+            })
+
+            readonly property var t: locales[locale] || locales.en
+
+            function save() {
+                configFile.setText(JSON.stringify({
+                    fontFamily: fontFamily,
+                    showClock: showClock,
+                    locale: locale
+                }, null, 2));
+            }
+
+            function loadFrom(text) {
+                try {
+                    const o = JSON.parse(text);
+                    if (typeof o.fontFamily === "string" && o.fontFamily.length > 0) fontFamily = o.fontFamily;
+                    if (typeof o.showClock === "boolean") showClock = o.showClock;
+                    if (typeof o.locale === "string" && locales[o.locale]) locale = o.locale;
+                } catch (e) {
+                    console.log("monoshell config load failed:", e);
+                }
+            }
+        }
+
+        FileView {
+            id: configFile
+            path: Quickshell.env("HOME") + "/.config/quickshell/monoshell.json"
+            blockLoading: true
+            printErrors: false
+            onLoaded: config.loadFrom(text())
+        }
+
+        QtObject {
             id: theme
             readonly property color bg: "#0b0b0b"
             readonly property color fg: "#f2f2f2"
@@ -38,7 +98,7 @@ ShellRoot {
             readonly property color faint: "#4d4d4d"
             readonly property color hover: "#1d1d1d"
             readonly property color border: "#262626"
-            readonly property string font: "JetBrainsMono Nerd Font"
+            readonly property string font: config.fontFamily
         }
 
         SystemClock {
@@ -175,6 +235,7 @@ ShellRoot {
 
         // ---------- center: clock ----------
         Text {
+            visible: config.showClock
             anchors.centerIn: parent
             text: Qt.formatDateTime(clock.date, "HH:mm")
             color: theme.fg
@@ -312,6 +373,29 @@ ShellRoot {
                 }
             }
 
+            // settings
+            Rectangle {
+                width: 22
+                height: 20
+                radius: 4
+                color: "#000000"
+
+                Text {
+                    anchors.centerIn: parent
+                    text: "\uF013"
+                    color: theme.dim
+                    font.family: theme.font
+                    font.pixelSize: 11
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: settingsMenu.toggle()
+                }
+            }
+
             // wallpaper switcher
             Rectangle {
                 width: 22
@@ -366,9 +450,9 @@ ShellRoot {
         property bool shown: false
         property int currentIndex: 0
         readonly property var actions: [
-            { label: "Logout",   cmd: ["hyprctl", "dispatch", "hl.dsp.exit()"] },
-            { label: "Reboot",   cmd: ["systemctl", "reboot"] },
-            { label: "Shutdown", cmd: ["systemctl", "poweroff"] }
+            { label: config.t.logout,   cmd: ["hyprctl", "dispatch", "hl.dsp.exit()"] },
+            { label: config.t.reboot,   cmd: ["systemctl", "reboot"] },
+            { label: config.t.shutdown, cmd: ["systemctl", "poweroff"] }
         ]
 
         visible: shown
@@ -420,9 +504,9 @@ ShellRoot {
                 spacing: 6
 
                 Text {
-                    text: "Power"
+                    text: config.t.power
                     color: "#f2f2f2"
-                    font.family: "Iosevka Nerd Font"
+                    font.family: config.fontFamily
                     font.pixelSize: 20
                     bottomPadding: 10
                 }
@@ -440,7 +524,7 @@ ShellRoot {
                             anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter }
                             text: modelData.label
                             color: powerMenu.currentIndex === index ? "#ffffff" : "#c9c9c9"
-                            font.family: "Iosevka Nerd Font"
+                            font.family: config.fontFamily
                             font.pixelSize: 17
                         }
 
@@ -454,9 +538,9 @@ ShellRoot {
                 }
 
                 Text {
-                    text: "Esc cancel   Enter confirm"
+                    text: config.t.powerHint
                     color: "#6a6a6a"
-                    font.family: "Iosevka Nerd Font"
+                    font.family: config.fontFamily
                     font.pixelSize: 11
                     topPadding: 10
                 }
@@ -464,6 +548,157 @@ ShellRoot {
         }
     }
 
-    WallpaperSwitcher { id: wallpaperSwitcher }
-    Launcher {}
+    PanelWindow {
+        id: settingsMenu
+
+        property bool shown: false
+        property int currentIndex: 0
+        readonly property var fontOptions: [
+            "JetBrainsMono Nerd Font",
+            "Iosevka Nerd Font",
+            "FiraCode Nerd Font",
+            "Hack Nerd Font",
+            "monospace"
+        ]
+
+        visible: shown
+        color: "transparent"
+        exclusiveZone: 0
+        anchors { top: true; bottom: true; left: true; right: true }
+
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+        WlrLayershell.namespace: "quickshell-settings"
+
+        function showMenu() { shown = true; currentIndex = 0; settingsTimer.restart(); }
+        function hideMenu() { shown = false; }
+        function toggle() { if (shown) hideMenu(); else showMenu(); }
+
+        function cycleFont(dir) {
+            let i = fontOptions.indexOf(config.fontFamily);
+            if (i < 0) i = 0;
+            i = (i + dir + fontOptions.length) % fontOptions.length;
+            config.fontFamily = fontOptions[i];
+            config.save();
+        }
+
+        function toggleClock() {
+            config.showClock = !config.showClock;
+            config.save();
+        }
+
+        function cycleLocale(dir) {
+            const opts = ["en", "uk", "pl"];
+            let i = opts.indexOf(config.locale);
+            if (i < 0) i = 0;
+            i = (i + dir + opts.length) % opts.length;
+            config.locale = opts[i];
+            config.save();
+        }
+
+        function activateRow() {
+            if (currentIndex === 0) cycleFont(1);
+            else if (currentIndex === 1) toggleClock();
+            else if (currentIndex === 2) cycleLocale(1);
+        }
+
+        function adjustRow(dir) {
+            if (currentIndex === 0) cycleFont(dir);
+            else if (currentIndex === 1) toggleClock();
+            else if (currentIndex === 2) cycleLocale(dir);
+        }
+
+        Timer { id: settingsTimer; interval: 50; onTriggered: settingsBox.forceActiveFocus() }
+        MouseArea { anchors.fill: parent; onClicked: settingsMenu.hideMenu() }
+
+        Rectangle {
+            id: settingsBox
+            anchors.centerIn: parent
+            width: 460
+            height: settingsCol.implicitHeight + 48
+            color: "#000000"
+            border.width: 1
+            border.color: "#ffffff"
+            focus: settingsMenu.shown
+
+            Keys.onPressed: (event) => {
+                if (event.key === Qt.Key_Escape) { settingsMenu.hideMenu(); event.accepted = true; }
+                else if (event.key === Qt.Key_Down || event.key === Qt.Key_J) { settingsMenu.currentIndex = Math.min(settingsMenu.currentIndex + 1, 2); event.accepted = true; }
+                else if (event.key === Qt.Key_Up || event.key === Qt.Key_K) { settingsMenu.currentIndex = Math.max(settingsMenu.currentIndex - 1, 0); event.accepted = true; }
+                else if (event.key === Qt.Key_Right || event.key === Qt.Key_L || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) { settingsMenu.adjustRow(1); event.accepted = true; }
+                else if (event.key === Qt.Key_Left || event.key === Qt.Key_H) { settingsMenu.adjustRow(-1); event.accepted = true; }
+            }
+
+            MouseArea { anchors.fill: parent }
+
+            Column {
+                id: settingsCol
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 24 }
+                spacing: 8
+
+                Text {
+                    text: config.t.settings
+                    color: "#f2f2f2"
+                    font.family: config.fontFamily
+                    font.pixelSize: 20
+                    bottomPadding: 10
+                }
+
+                Repeater {
+                    model: [
+                        { label: config.t.font, value: config.fontFamily },
+                        { label: config.t.clock, value: config.showClock ? config.t.on : config.t.off },
+                        { label: config.t.language, value: ({en:"English", uk:"Українська", pl:"Polski"})[config.locale] || "English" }
+                    ]
+
+                    delegate: Rectangle {
+                        required property var modelData
+                        required property int index
+                        width: settingsCol.width
+                        height: 38
+                        color: settingsMenu.currentIndex === index ? "#2a2a2a" : "transparent"
+
+                        Text {
+                            anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter }
+                            text: modelData.label
+                            color: settingsMenu.currentIndex === index ? "#ffffff" : "#c9c9c9"
+                            font.family: config.fontFamily
+                            font.pixelSize: 15
+                        }
+
+                        Text {
+                            anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                            text: modelData.value
+                            color: settingsMenu.currentIndex === index ? "#ffffff" : "#8a8a8a"
+                            font.family: config.fontFamily
+                            font.pixelSize: 14
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            onEntered: settingsMenu.currentIndex = index
+                            onClicked: { settingsMenu.currentIndex = index; settingsMenu.activateRow(); }
+                        }
+                    }
+                }
+
+                Text {
+                    text: config.t.close + ": Esc   ←/→ change"
+                    color: "#6a6a6a"
+                    font.family: config.fontFamily
+                    font.pixelSize: 11
+                    topPadding: 10
+                }
+            }
+        }
+    }
+
+    WallpaperSwitcher {
+        id: wallpaperSwitcher
+        cfg: config
+    }
+    Launcher {
+        cfg: config
+    }
 }

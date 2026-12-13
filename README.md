@@ -3,9 +3,10 @@
 A minimal monochrome Quickshell shell for Hyprland (Wayland).
 
 Includes:
-- **Top bar** (`shell.qml`) — workspaces, active window title, clock, volume (PipeWire), battery (auto-hidden on desktops), system tray, wallpaper button, and a power menu.
+- **Top bar** (`shell.qml`) — workspaces, active window title, clock, volume (PipeWire), battery (auto-hidden on desktops), system tray, wallpaper button, settings button, and a power menu.
 - **App launcher** (`Launcher.qml`) — rofi-style centered overlay with fuzzy/subsequence filtering, keyboard navigation, and IPC toggle (`qs ipc call launcher toggle`).
 - **Wallpaper switcher** (`WallpaperSwitcher.qml`) — monochrome overlay that lists images from `~/Pictures/Wallpapers`, applies the selected wallpaper with `swaybg`, and persists it in `~/.config/hypr/hyprland.lua`.
+- **Settings** — built-in settings overlay (font, clock on/off, language: English / Ukrainian / Polish), saved to `~/.config/quickshell/monoshell.json`.
 
 ## Preview
 
@@ -94,6 +95,20 @@ hyprctl reload
 - `WallpaperSwitcher.qml` — wallpaper picker overlay (imported by `shell.qml`)
 - `launcher_art.txt` — ASCII art shown in the launcher
 - `install.sh` — installer script (copies shell files into `~/.config/quickshell/`)
+
+## Settings
+
+Open settings from the gear button in the bar. Available options:
+
+- **Font** — cycle between JetBrainsMono Nerd Font, Iosevka Nerd Font, FiraCode Nerd Font, Hack Nerd Font, monospace
+- **Clock** — show/hide clock in the bar
+- **Language** — English, Ukrainian (`uk`), Polish (`pl`)
+
+Settings are saved to:
+
+```text
+~/.config/quickshell/monoshell.json
+```
 
 ## Notes
 

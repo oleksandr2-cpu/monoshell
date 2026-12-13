@@ -14,13 +14,23 @@ PanelWindow {
     property string wallpapersDir: Quickshell.env("HOME") + "/Pictures/Wallpapers"
     property string currentWall: ""
     property string selectedPath: ""
+    property var cfg: null
+
+    readonly property var t: cfg ? cfg.t : ({
+        wallpapers: "Wallpapers",
+        noWallpapers: "no wallpapers found",
+        wallpaperHint: "Enter apply   Esc cancel   j/k or arrows navigate",
+        noSelection: "no selection",
+        loading: "loading...",
+        previewUnavailable: "preview unavailable"
+    })
 
     readonly property color colBg: "#000000"
     readonly property color colBorder: "#ffffff"
     readonly property color colFg: "#f2f2f2"
     readonly property color colDim: "#c9c9c9"
     readonly property color colSel: "#2a2a2a"
-    readonly property string mono: "Iosevka Nerd Font"
+    readonly property string mono: cfg ? cfg.fontFamily : "Iosevka Nerd Font"
 
     visible: shown
     color: "transparent"
@@ -98,7 +108,7 @@ PanelWindow {
             spacing: 6
 
             Text {
-                text: "Wallpapers"
+                text: root.t.wallpapers
                 color: root.colFg
                 font.family: root.mono
                 font.pixelSize: 20
@@ -176,7 +186,7 @@ PanelWindow {
             Text {
                 anchors.centerIn: parent
                 visible: wallpapers.count === 0
-                text: "no wallpapers found"
+                text: root.t.noWallpapers
                 color: "#7a7a7a"
                 font.family: root.mono
                 font.pixelSize: 14
@@ -241,7 +251,7 @@ PanelWindow {
                 Text {
                     anchors.centerIn: parent
                     visible: previewImage.status !== Image.Ready
-                    text: root.selectedPath === "" ? "no selection" : (previewImage.status === Image.Loading ? "loading..." : "preview unavailable")
+                    text: root.selectedPath === "" ? root.t.noSelection : (previewImage.status === Image.Loading ? root.t.loading : root.t.previewUnavailable)
                     color: "#7a7a7a"
                     font.family: root.mono
                     font.pixelSize: 13
@@ -267,7 +277,7 @@ PanelWindow {
         Text {
             id: hint
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 24; bottomMargin: 16 }
-            text: "Enter apply   Esc cancel   j/k or arrows navigate"
+            text: root.t.wallpaperHint
             color: "#6a6a6a"
             font.family: root.mono
             font.pixelSize: 11
