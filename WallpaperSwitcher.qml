@@ -1,0 +1,183 @@
+// Monochrome wallpaper switcher overlay.
+// Lists images from ~/Pictures/Wallpapers and applies with swaybg.
+
+import QtQuick
+import Qt.labs.folderlistmodel
+import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
+
+PanelWindow {
+    id: root
+
+    property bool shown: false
+    property string wallpapersDir: Quickshell.env("HOME") + "/Pictures/Wallpapers"
+    property string currentWall: ""
+
+    readonly property color colBg: "#000000"
+    readonly property color colBorder: "#ffffff"
+    readonly property color colFg: "#f2f2f2"
+    readonly property color colDim: "#c9c9c9"
+    readonly property color colSel: "#2a2a2a"
+    readonly property string mono: "Iosevka Nerd Font"
+
+    visible: shown
+    color: "transparent"
+    exclusiveZone: 0
+
+    anchors { top: true; bottom: true; left: true; right: true }
+
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+    WlrLayershell.namespace: "quickshell-wallpapers"
+
+    function showSwitcher() { shown = true; focusTimer.restart(); }
+    function hideSwitcher() { shown = false; }
+    function toggle() { if (shown) hideSwitcher(); else showSwitcher(); }
+
+    function applyWallpaper(path) {
+        if (!path || path.length === 0)
+            return;
+        root.currentWall = path;
+        // Apply now and persist in hyprland.lua.
+        const safe = path.replace(/'/g, "'\\''");
+        Quickshell.execDetached(["sh", "-c",
+            "pkill -x swaybg; swaybg -i '" + safe + "' -m fill >/tmp/swaybg.log 2>&1 & " +
+            "sed -i \"s|swaybg -i .* -m fill|swaybg -i " + safe.replace(/\\/g, "\\\\").replace(/&/g, "\\&").replace(/\|/g, "\\|") + " -m fill|\" \"$HOME/.config/hypr/hyprland.lua\""
+        ]);
+        hideSwitcher();
+    }
+
+    Timer {
+        id: focusTimer
+        interval: 50
+        onTriggered: list.forceActiveFocus()
+    }
+
+    FolderListModel {
+        id: wallpapers
+        folder: "file://" + root.wallpapersDir
+        nameFilters: ["*.jpg", "*.jpeg", "*.png", "*.webp"]
+        showDirs: false
+        showHidden: false
+        sortField: FolderListModel.Name
+    }
+
+    MouseArea { anchors.fill: parent; onClicked: root.hideSwitcher() }
+
+    Rectangle {
+        id: box
+        anchors.centerIn: parent
+        width: 520
+        height: Math.min(520, header.implicitHeight + list.contentHeight + 56)
+        color: root.colBg
+        border.width: 1
+        border.color: root.colBorder
+
+        MouseArea { anchors.fill: parent }
+
+        Column {
+            id: header
+            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 24 }
+            spacing: 6
+
+            Text {
+                text: "Wallpapers"
+                color: root.colFg
+                font.family: root.mono
+                font.pixelSize: 20
+            }
+
+            Text {
+                text: root.wallpapersDir
+                color: "#7a7a7a"
+                font.family: root.mono
+                font.pixelSize: 11
+                bottomPadding: 8
+            }
+
+            Rectangle { width: parent.width; height: 1; color: "#5a5a5a" }
+        }
+
+        ListView {
+            id: list
+            anchors {
+                left: parent.left
+                right: parent.right
+                top: header.bottom
+                bottom: hint.top
+                margins: 24
+                topMargin: 10
+                bottomMargin: 10
+            }
+            clip: true
+            model: wallpapers
+            currentIndex: 0
+            spacing: 2
+            boundsBehavior: Flickable.StopAtBounds
+            highlightMoveDuration: 0
+
+            Keys.onPressed: (event) => {
+                if (event.key === Qt.Key_Escape) { root.hideSwitcher(); event.accepted = true; }
+                else if (event.key === Qt.Key_Down || event.key === Qt.Key_J) { list.incrementCurrentIndex(); event.accepted = true; }
+                else if (event.key === Qt.Key_Up || event.key === Qt.Key_K) { list.decrementCurrentIndex(); event.accepted = true; }
+                else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                    if (list.currentIndex >= 0 && list.currentIndex < wallpapers.count)
+                        root.applyWallpaper(wallpapers.get(list.currentIndex, "filePath"));
+                    event.accepted = true;
+                }
+            }
+
+            delegate: Rectangle {
+                required property string fileName
+                required property string filePath
+                required property int index
+
+                width: list.width
+                height: 36
+                color: ListView.isCurrentItem ? root.colSel : "transparent"
+
+                Text {
+                    anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter; right: parent.right; rightMargin: 10 }
+                    text: fileName
+                    color: ListView.isCurrentItem ? "#ffffff" : root.colDim
+                    font.family: root.mono
+                    font.pixelSize: 15
+                    elide: Text.ElideMiddle
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    onEntered: list.currentIndex = index
+                    onClicked: root.applyWallpaper(filePath)
+                }
+            }
+
+            Text {
+                anchors.centerIn: parent
+                visible: wallpapers.count === 0
+                text: "no wallpapers found"
+                color: "#7a7a7a"
+                font.family: root.mono
+                font.pixelSize: 14
+            }
+        }
+
+        Text {
+            id: hint
+            anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 24; bottomMargin: 16 }
+            text: "Enter apply   Esc cancel   j/k or arrows navigate"
+            color: "#6a6a6a"
+            font.family: root.mono
+            font.pixelSize: 11
+        }
+    }
+
+    IpcHandler {
+        target: "wallpaper"
+        function toggle(): void { root.toggle(); }
+        function show(): void { root.showSwitcher(); }
+        function hide(): void { root.hideSwitcher(); }
+    }
+}

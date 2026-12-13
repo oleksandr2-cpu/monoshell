@@ -3,8 +3,9 @@
 A minimal monochrome Quickshell shell for Hyprland (Wayland).
 
 Includes:
-- **Top bar** (`shell.qml`) — workspaces, active window title, clock, volume (PipeWire), battery (auto-hidden on desktops), system tray, and a small power menu.
+- **Top bar** (`shell.qml`) — workspaces, active window title, clock, volume (PipeWire), battery (auto-hidden on desktops), system tray, wallpaper button, and a power menu.
 - **App launcher** (`Launcher.qml`) — rofi-style centered overlay with fuzzy/subsequence filtering, keyboard navigation, and IPC toggle (`qs ipc call launcher toggle`).
+- **Wallpaper switcher** (`WallpaperSwitcher.qml`) — monochrome overlay that lists images from `~/Pictures/Wallpapers`, applies the selected wallpaper with `swaybg`, and persists it in `~/.config/hypr/hyprland.lua`.
 
 ## Preview
 
@@ -34,7 +35,7 @@ cd monoshell
 ./install.sh
 ```
 
-The installer copies `shell.qml`, `Launcher.qml`, and `launcher_art.txt` into `~/.config/quickshell/` (existing files are backed up to `~/.config/quickshell/backup-<timestamp>/`).
+The installer copies `shell.qml`, `Launcher.qml`, `WallpaperSwitcher.qml`, and `launcher_art.txt` into `~/.config/quickshell/` (existing files are backed up to `~/.config/quickshell/backup-<timestamp>/`).
 
 Then run the shell:
 
@@ -46,7 +47,7 @@ qs -n
 
 ```sh
 mkdir -p ~/.config/quickshell
-cp shell.qml Launcher.qml launcher_art.txt ~/.config/quickshell/
+cp shell.qml Launcher.qml WallpaperSwitcher.qml launcher_art.txt ~/.config/quickshell/
 qs -n
 ```
 
@@ -74,6 +75,12 @@ Bind a key to toggle the launcher:
 hl.bind(mainMod .. " + D", hl.dsp.exec_cmd("qs ipc call launcher toggle"))
 ```
 
+Bind a key to toggle the wallpaper switcher:
+
+```lua
+hl.bind(mainMod .. " + W", hl.dsp.exec_cmd("qs ipc call wallpaper toggle"))
+```
+
 Reload Hyprland config after changes:
 
 ```sh
@@ -84,6 +91,7 @@ hyprctl reload
 
 - `shell.qml` — shell root + bar
 - `Launcher.qml` — launcher overlay window (imported by `shell.qml`)
+- `WallpaperSwitcher.qml` — wallpaper picker overlay (imported by `shell.qml`)
 - `launcher_art.txt` — ASCII art shown in the launcher
 - `install.sh` — installer script (copies shell files into `~/.config/quickshell/`)
 
@@ -91,4 +99,5 @@ hyprctl reload
 
 - Power menu is a built-in Quickshell overlay (no zenity/GNOME dependency).
 - The launcher reads desktop entries via `DesktopEntries` and launches terminal apps in `kitty`.
+- Wallpaper switcher expects wallpapers in `~/Pictures/Wallpapers` (`jpg/jpeg/png/webp`) and uses `swaybg`.
 - Quickshell hot-reloads QML on change; to restart manually: `pkill -x qs; qs -n &`

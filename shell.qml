@@ -312,6 +312,29 @@ ShellRoot {
                 }
             }
 
+            // wallpaper switcher
+            Rectangle {
+                width: 22
+                height: 20
+                radius: 4
+                color: "#000000"
+
+                Text {
+                    anchors.centerIn: parent
+                    text: "\uF03E"
+                    color: theme.dim
+                    font.family: theme.font
+                    font.pixelSize: 11
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: wallpaperSwitcher.toggle()
+                }
+            }
+
             // power
             Rectangle {
                 width: 22
@@ -441,5 +464,6 @@ ShellRoot {
         }
     }
 
+    WallpaperSwitcher { id: wallpaperSwitcher }
     Launcher {}
 }

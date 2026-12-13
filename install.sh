@@ -6,7 +6,7 @@ set -euo pipefail
 
 SRC_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 DEST_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell"
-FILES=(shell.qml Launcher.qml launcher_art.txt)
+FILES=(shell.qml Launcher.qml WallpaperSwitcher.qml launcher_art.txt)
 BACKUP_DIR="$DEST_DIR/backup-$(date +%Y%m%d-%H%M%S)"
 
 for f in "${FILES[@]}"; do
