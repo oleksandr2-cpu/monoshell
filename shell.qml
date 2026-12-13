@@ -36,6 +36,8 @@ ShellRoot {
             property bool showClock: true
             property string locale: "en"
             property string themeName: "matteBlack"
+            property bool adaptToWallpaperColors: false
+            property var wallpaperPalette: null
 
             readonly property var themes: ({
                 matteBlack: {
@@ -64,7 +66,8 @@ ShellRoot {
                 }
             })
 
-            readonly property var palette: themes[themeName] || themes.matteBlack
+            readonly property var themePalette: themes[themeName] || themes.matteBlack
+            readonly property var palette: (adaptToWallpaperColors && wallpaperPalette) ? wallpaperPalette : themePalette
 
             readonly property var locales: ({
                 en: { power: "Power", logout: "Logout", reboot: "Reboot", shutdown: "Shutdown",
@@ -73,6 +76,7 @@ ShellRoot {
                       wallpaperHint: "Enter apply   Esc cancel   j/k or arrows navigate",
                       noSelection: "no selection", loading: "loading...", previewUnavailable: "preview unavailable",
                       settings: "Settings", font: "Font", clock: "Clock", language: "Language", theme: "Theme",
+                      wallpaperColors: "Wallpaper colors",
                       on: "On", off: "Off", close: "Close" },
                 uk: { power: "Живлення", logout: "Вийти", reboot: "Перезавантажити", shutdown: "Вимкнути",
                       powerHint: "Esc скасувати   Enter підтвердити", search: "Пошук...", noMatches: "немає збігів",
@@ -80,6 +84,7 @@ ShellRoot {
                       wallpaperHint: "Enter застосувати   Esc скасувати   j/k або стрілки",
                       noSelection: "нічого не вибрано", loading: "завантаження...", previewUnavailable: "попередній перегляд недоступний",
                       settings: "Налаштування", font: "Шрифт", clock: "Годинник", language: "Мова", theme: "Тема",
+                      wallpaperColors: "Кольори шпалер",
                       on: "Увімк", off: "Вимк", close: "Закрити" },
                 pl: { power: "Zasilanie", logout: "Wyloguj", reboot: "Uruchom ponownie", shutdown: "Wyłącz",
                       powerHint: "Esc anuluj   Enter potwierdź", search: "Szukaj...", noMatches: "brak wyników",
@@ -87,17 +92,87 @@ ShellRoot {
                       wallpaperHint: "Enter zastosuj   Esc anuluj   j/k lub strzałki",
                       noSelection: "brak wyboru", loading: "ładowanie...", previewUnavailable: "podgląd niedostępny",
                       settings: "Ustawienia", font: "Czcionka", clock: "Zegar", language: "Język", theme: "Motyw",
+                      wallpaperColors: "Kolory tapety",
                       on: "Wł.", off: "Wył.", close: "Zamknij" }
             })
 
             readonly property var t: locales[locale] || locales.en
+
+            function currentWallpaperPath() {
+                // Ask hyprland config for the current swaybg image.
+                return "";
+            }
+
+            function extractWallpaperPalette(path) {
+                const explicit = String(path || "").replace(/'/g, "'\\''");
+                const cmd = "img='" + explicit + "'; " +
+                    "if [ -z \"$img\" ] || [ ! -f \"$img\" ]; then " +
+                    "  img=$(grep -oE 'swaybg -i [^ \"\\x27]+' \"$HOME/.config/hypr/hyprland.lua\" 2>/dev/null | head -1 | awk '{print $3}' | sed \"s#^~#$HOME#\"); " +
+                    "fi; " +
+                    "if [ -z \"$img\" ] || [ ! -f \"$img\" ]; then " +
+                    "  img=$(find \"$HOME/Pictures/Wallpapers\" -type f \\( -name '*.jpg' -o -name '*.png' -o -name '*.jpeg' -o -name '*.webp' \\) | head -1); " +
+                    "fi; " +
+                    "if [ -n \"$img\" ] && [ -f \"$img\" ]; then magick \"$img\" -resize 64x64! -colors 6 -unique-colors txt:- | awk 'NR>1{print $3}'; fi";
+                paletteProc.command = ["sh", "-c", cmd];
+                paletteProc.running = true;
+            }
+
+            function _luma(hex) {
+                const h = String(hex || "").replace('#','');
+                if (h.length < 6) return 0;
+                const r = parseInt(h.slice(0,2),16), g = parseInt(h.slice(2,4),16), b = parseInt(h.slice(4,6),16);
+                return 0.2126*r + 0.7152*g + 0.0722*b;
+            }
+
+            function _mix(a, b, t) {
+                const ah = String(a).replace('#','');
+                const bh = String(b).replace('#','');
+                const ar = parseInt(ah.slice(0,2),16), ag = parseInt(ah.slice(2,4),16), ab = parseInt(ah.slice(4,6),16);
+                const br = parseInt(bh.slice(0,2),16), bg = parseInt(bh.slice(2,4),16), bb = parseInt(bh.slice(4,6),16);
+                const rr = Math.round(ar + (br-ar)*t).toString(16).padStart(2,'0');
+                const gg = Math.round(ag + (bg-ag)*t).toString(16).padStart(2,'0');
+                const bb2 = Math.round(ab + (bb-ab)*t).toString(16).padStart(2,'0');
+                return '#' + rr + gg + bb2;
+            }
+
+            function applyExtractedColors(colors) {
+                if (!colors || colors.length === 0)
+                    return;
+                const uniq = [];
+                for (let i = 0; i < colors.length; i++) {
+                    const c = String(colors[i]).trim();
+                    if (/^#[0-9A-Fa-f]{6}$/.test(c) && uniq.indexOf(c) === -1)
+                        uniq.push(c);
+                }
+                if (uniq.length === 0)
+                    return;
+                uniq.sort((a,b) => _luma(a) - _luma(b));
+                const dark = uniq[0];
+                const light = uniq[uniq.length - 1];
+                const mid = uniq[Math.floor(uniq.length / 2)];
+                wallpaperPalette = {
+                    name: themePalette.name,
+                    bg: dark,
+                    panelBg: _mix(dark, "#000000", 0.25),
+                    panelBgAlpha: _mix(dark, "#000000", 0.10) + "f2",
+                    fg: light,
+                    text: _mix(light, mid, 0.25),
+                    dim: _mix(light, dark, 0.45),
+                    faint: _mix(light, dark, 0.70),
+                    hover: _mix(dark, light, 0.10),
+                    sel: _mix(dark, light, 0.18),
+                    border: _mix(dark, light, 0.20),
+                    borderStrong: light
+                };
+            }
 
             function save() {
                 configFile.setText(JSON.stringify({
                     fontFamily: fontFamily,
                     showClock: showClock,
                     locale: locale,
-                    themeName: themeName
+                    themeName: themeName,
+                    adaptToWallpaperColors: adaptToWallpaperColors
                 }, null, 2));
             }
 
@@ -108,9 +183,12 @@ ShellRoot {
                     if (typeof o.showClock === "boolean") showClock = o.showClock;
                     if (typeof o.locale === "string" && locales[o.locale]) locale = o.locale;
                     if (typeof o.themeName === "string" && themes[o.themeName]) themeName = o.themeName;
+                    if (typeof o.adaptToWallpaperColors === "boolean") adaptToWallpaperColors = o.adaptToWallpaperColors;
                 } catch (e) {
                     console.log("monoshell config load failed:", e);
                 }
+                if (adaptToWallpaperColors)
+                    extractWallpaperPalette();
             }
         }
 
@@ -120,6 +198,17 @@ ShellRoot {
             blockLoading: true
             printErrors: false
             onLoaded: config.loadFrom(text())
+        }
+
+        Process {
+            id: paletteProc
+            stdout: StdioCollector {
+                onStreamFinished: {
+                    const lines = String(text || "").trim().split(/\s+/).filter(Boolean);
+                    if (lines.length > 0)
+                        config.applyExtractedColors(lines);
+                }
+            }
         }
 
         QtObject {
@@ -643,11 +732,19 @@ ShellRoot {
             config.save();
         }
 
+        function toggleWallpaperColors() {
+            config.adaptToWallpaperColors = !config.adaptToWallpaperColors;
+            config.save();
+            if (config.adaptToWallpaperColors)
+                config.extractWallpaperPalette();
+        }
+
         function activateRow() {
             if (currentIndex === 0) cycleFont(1);
             else if (currentIndex === 1) toggleClock();
             else if (currentIndex === 2) cycleLocale(1);
             else if (currentIndex === 3) cycleTheme(1);
+            else if (currentIndex === 4) toggleWallpaperColors();
         }
 
         function adjustRow(dir) {
@@ -655,6 +752,7 @@ ShellRoot {
             else if (currentIndex === 1) toggleClock();
             else if (currentIndex === 2) cycleLocale(dir);
             else if (currentIndex === 3) cycleTheme(dir);
+            else if (currentIndex === 4) toggleWallpaperColors();
         }
 
         Timer { id: settingsTimer; interval: 50; onTriggered: settingsBox.forceActiveFocus() }
@@ -672,7 +770,7 @@ ShellRoot {
 
             Keys.onPressed: (event) => {
                 if (event.key === Qt.Key_Escape) { settingsMenu.hideMenu(); event.accepted = true; }
-                else if (event.key === Qt.Key_Down || event.key === Qt.Key_J) { settingsMenu.currentIndex = Math.min(settingsMenu.currentIndex + 1, 3); event.accepted = true; }
+                else if (event.key === Qt.Key_Down || event.key === Qt.Key_J) { settingsMenu.currentIndex = Math.min(settingsMenu.currentIndex + 1, 4); event.accepted = true; }
                 else if (event.key === Qt.Key_Up || event.key === Qt.Key_K) { settingsMenu.currentIndex = Math.max(settingsMenu.currentIndex - 1, 0); event.accepted = true; }
                 else if (event.key === Qt.Key_Right || event.key === Qt.Key_L || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) { settingsMenu.adjustRow(1); event.accepted = true; }
                 else if (event.key === Qt.Key_Left || event.key === Qt.Key_H) { settingsMenu.adjustRow(-1); event.accepted = true; }
@@ -698,7 +796,8 @@ ShellRoot {
                         { label: config.t.font, value: config.fontFamily },
                         { label: config.t.clock, value: config.showClock ? config.t.on : config.t.off },
                         { label: config.t.language, value: ({en:"English", uk:"Українська", pl:"Polski"})[config.locale] || "English" },
-                        { label: config.t.theme, value: config.palette.name }
+                        { label: config.t.theme, value: config.palette.name },
+                        { label: config.t.wallpaperColors, value: config.adaptToWallpaperColors ? config.t.on : config.t.off }
                     ]
 
                     delegate: Rectangle {

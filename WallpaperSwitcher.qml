@@ -67,6 +67,8 @@ PanelWindow {
             "pkill -x swaybg; swaybg -i '" + safe + "' -m fill >/tmp/swaybg.log 2>&1 & " +
             "sed -i \"s|swaybg .*\\\"|swaybg -i " + safe.replace(/\\/g, "\\\\").replace(/&/g, "\\&").replace(/\|/g, "\\|") + " -m fill\\\"|\" \"$HOME/.config/hypr/hyprland.lua\""
         ]);
+        if (cfg && cfg.adaptToWallpaperColors)
+            cfg.extractWallpaperPalette(path);
         hideSwitcher();
     }
 

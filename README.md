@@ -93,6 +93,7 @@ Open settings from the gear button in the bar. Available options:
 - **Clock** — show/hide clock in the bar
 - **Language** — English, Ukrainian (`uk`), Polish (`pl`)
 - **Theme** — Matte Black, Gruvbox Dark, Catppuccin Mocha, Rose Pine (applies to bar, launcher, settings, power menu, wallpaper switcher).
+- **Wallpaper colors** — (off by default) when enabled, extracts colors from the current wallpaper (ImageMagick) and applies them to bar, launcher, wallpaper switcher, settings, and power menu.
 
 Settings are saved to:
 
