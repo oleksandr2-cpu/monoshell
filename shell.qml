@@ -107,13 +107,14 @@ ShellRoot {
                 const explicit = String(path || "").replace(/'/g, "'\\''");
                 const cmd = "img='" + explicit + "'; " +
                     "if [ -z \"$img\" ] || [ ! -f \"$img\" ]; then " +
-                    "  img=$(grep -oE 'swaybg -i [^ \"\\x27]+' \"$HOME/.config/hypr/hyprland.lua\" 2>/dev/null | head -1 | awk '{print $3}' | sed \"s#^~#$HOME#\"); " +
+                    "  img=$(sed -n \"s/.*swaybg -i \\([^ \\\"']*\\).*/\\1/p\" \"$HOME/.config/hypr/hyprland.lua\" 2>/dev/null | head -1 | sed \"s#^~#$HOME#\"); " +
                     "fi; " +
                     "if [ -z \"$img\" ] || [ ! -f \"$img\" ]; then " +
                     "  img=$(find \"$HOME/Pictures/Wallpapers\" -type f \\( -name '*.jpg' -o -name '*.png' -o -name '*.jpeg' -o -name '*.webp' \\) | head -1); " +
                     "fi; " +
                     "if [ -n \"$img\" ] && [ -f \"$img\" ]; then magick \"$img\" -resize 64x64! -colors 6 -unique-colors txt:- | awk 'NR>1{print $3}'; fi";
                 paletteProc.command = ["sh", "-c", cmd];
+                paletteProc.running = false;
                 paletteProc.running = true;
             }
 
@@ -147,9 +148,18 @@ ShellRoot {
                 if (uniq.length === 0)
                     return;
                 uniq.sort((a,b) => _luma(a) - _luma(b));
-                const dark = uniq[0];
-                const light = uniq[uniq.length - 1];
-                const mid = uniq[Math.floor(uniq.length / 2)];
+                let dark = uniq[0];
+                let light = uniq[uniq.length - 1];
+                let mid = uniq[Math.floor(uniq.length / 2)];
+
+                // Ensure minimum contrast so UI stays readable on dark wallpapers.
+                if (_luma(light) - _luma(dark) < 90) {
+                    light = _mix(light, "#ffffff", 0.65);
+                    mid = _mix(mid, "#bbbbbb", 0.45);
+                }
+                if (_luma(light) < 140)
+                    light = _mix(light, "#ffffff", 0.5);
+
                 wallpaperPalette = {
                     name: themePalette.name,
                     bg: dark,
@@ -159,9 +169,9 @@ ShellRoot {
                     text: _mix(light, mid, 0.25),
                     dim: _mix(light, dark, 0.45),
                     faint: _mix(light, dark, 0.70),
-                    hover: _mix(dark, light, 0.10),
-                    sel: _mix(dark, light, 0.18),
-                    border: _mix(dark, light, 0.20),
+                    hover: _mix(dark, light, 0.12),
+                    sel: _mix(dark, light, 0.20),
+                    border: _mix(dark, light, 0.22),
                     borderStrong: light
                 };
             }
