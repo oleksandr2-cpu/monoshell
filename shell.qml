@@ -597,6 +597,7 @@ ShellRoot {
             "Hack Nerd Font",
             "monospace"
         ]
+        readonly property var themeOptions: ["matteBlack", "gruvboxDark", "catppuccinMocha", "rosePine"]
 
         visible: shown
         color: "transparent"
@@ -633,16 +634,26 @@ ShellRoot {
             config.save();
         }
 
+        function cycleTheme(dir) {
+            let i = themeOptions.indexOf(config.themeName);
+            if (i < 0) i = 0;
+            i = (i + dir + themeOptions.length) % themeOptions.length;
+            config.themeName = themeOptions[i];
+            config.save();
+        }
+
         function activateRow() {
             if (currentIndex === 0) cycleFont(1);
             else if (currentIndex === 1) toggleClock();
             else if (currentIndex === 2) cycleLocale(1);
+            else if (currentIndex === 3) cycleTheme(1);
         }
 
         function adjustRow(dir) {
             if (currentIndex === 0) cycleFont(dir);
             else if (currentIndex === 1) toggleClock();
             else if (currentIndex === 2) cycleLocale(dir);
+            else if (currentIndex === 3) cycleTheme(dir);
         }
 
         Timer { id: settingsTimer; interval: 50; onTriggered: settingsBox.forceActiveFocus() }
@@ -685,7 +696,8 @@ ShellRoot {
                     model: [
                         { label: config.t.font, value: config.fontFamily },
                         { label: config.t.clock, value: config.showClock ? config.t.on : config.t.off },
-                        { label: config.t.language, value: ({en:"English", uk:"Українська", pl:"Polski"})[config.locale] || "English" }
+                        { label: config.t.language, value: ({en:"English", uk:"Українська", pl:"Polski"})[config.locale] || "English" },
+                        { label: config.t.theme, value: config.palette.name }
                     ]
 
                     delegate: Rectangle {
