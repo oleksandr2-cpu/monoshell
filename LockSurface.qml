@@ -8,11 +8,12 @@ Rectangle {
     id: root
 
     required property var context
-    required property var config
+    required property var palette
+    required property string fontFamily
+    required property var t
     property string wallpaperPath: ""
 
-    readonly property var theme: config.palette
-    readonly property var t: config.t
+    readonly property var theme: palette
 
     color: theme.bg
 
@@ -48,7 +49,7 @@ Rectangle {
             Layout.alignment: Qt.AlignHCenter
             text: Qt.formatDateTime(clock.date, "HH:mm")
             color: theme.fg
-            font.family: config.fontFamily
+            font.family: root.fontFamily
             font.pixelSize: 96
             font.weight: Font.DemiBold
             renderType: Text.NativeRendering
@@ -63,7 +64,7 @@ Rectangle {
             Layout.alignment: Qt.AlignHCenter
             text: Qt.formatDateTime(clock.date, "dddd, MMMM d")
             color: theme.dim
-            font.family: config.fontFamily
+            font.family: root.fontFamily
             font.pixelSize: 16
             renderType: Text.NativeRendering
         }
@@ -93,7 +94,7 @@ Rectangle {
                     Layout.alignment: Qt.AlignHCenter
                     text: t.enterPassword
                     color: theme.dim
-                    font.family: config.fontFamily
+                    font.family: root.fontFamily
                     font.pixelSize: 12
                 }
 
@@ -120,7 +121,7 @@ Rectangle {
                             color: theme.fg
                             selectionColor: theme.sel
                             selectedTextColor: theme.fg
-                            font.family: config.fontFamily
+                            font.family: root.fontFamily
                             font.pixelSize: 13
                             echoMode: TextInput.Password
                             passwordCharacter: "•"
@@ -150,7 +151,7 @@ Rectangle {
                             visible: passwordBox.text.length === 0
                             text: root.context.unlockInProgress ? t.unlocking : t.password
                             color: theme.faint
-                            font.family: config.fontFamily
+                            font.family: root.fontFamily
                             font.pixelSize: 13
                         }
                     }
@@ -168,7 +169,7 @@ Rectangle {
                             anchors.centerIn: parent
                             text: root.context.unlockInProgress ? "..." : t.unlock
                             color: theme.bg
-                            font.family: config.fontFamily
+                            font.family: root.fontFamily
                             font.pixelSize: 12
                             font.weight: Font.Medium
                         }
@@ -189,7 +190,7 @@ Rectangle {
                     visible: root.context.showFailure
                     text: root.context.errorMessage === "Password required" ? t.passwordRequired : t.incorrectPassword
                     color: "#d47a7a"
-                    font.family: config.fontFamily
+                    font.family: root.fontFamily
                     font.pixelSize: 11
                 }
             }
@@ -199,7 +200,7 @@ Rectangle {
             Layout.alignment: Qt.AlignHCenter
             text: t.unlockHint
             color: theme.faint
-            font.family: config.fontFamily
+            font.family: root.fontFamily
             font.pixelSize: 10
         }
     }

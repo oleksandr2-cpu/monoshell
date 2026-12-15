@@ -913,7 +913,9 @@ ShellRoot {
             LockSurface {
                 anchors.fill: parent
                 context: lockContext
-                config: config
+                palette: config.palette
+                fontFamily: config.fontFamily
+                t: config.t
                 wallpaperPath: lockController.wallpaperPath
             }
         }
