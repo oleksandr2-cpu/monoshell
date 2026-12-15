@@ -47,7 +47,7 @@ Rectangle {
         Text {
             Layout.alignment: Qt.AlignHCenter
             text: Qt.formatDateTime(clock.date, "HH:mm")
-            color: theme.fg
+            color: "#ffffff"
             font.family: config.fontFamily
             font.pixelSize: 96
             font.weight: Font.DemiBold
