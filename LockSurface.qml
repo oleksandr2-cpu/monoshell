@@ -14,7 +14,7 @@ Rectangle {
 
     readonly property var t: config.t
 
-    color: theme.bg
+    color: "#000000"
 
     Image {
         anchors.fill: parent
@@ -36,7 +36,7 @@ Rectangle {
         anchors.fill: parent
         color: "transparent"
         border.width: 1
-        border.color: theme.border
+        border.color: "#000000"
         opacity: 0.5
     }
 
@@ -75,9 +75,9 @@ Rectangle {
             Layout.preferredWidth: 420
             Layout.preferredHeight: cardCol.implicitHeight + 36
             radius: 10
-            color: theme.panelBgAlpha
+            color: "#000000"
             border.width: 1
-            border.color: passwordBox.activeFocus ? theme.borderStrong : theme.border
+            border.color: "#000000"
 
             ColumnLayout {
                 id: cardCol
@@ -105,9 +105,9 @@ Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 42
                         radius: 6
-                        color: theme.hover
+                        color: "#1a1a1a"
                         border.width: 1
-                        border.color: passwordBox.activeFocus ? theme.fg : theme.border
+                        border.color: passwordBox.activeFocus ? "#ffffff" : "#333333"
 
                         TextInput {
                             id: passwordBox
@@ -159,17 +159,18 @@ Rectangle {
                         Layout.preferredWidth: 96
                         Layout.preferredHeight: 42
                         radius: 6
-                        color: unlockMouse.pressed ? theme.sel : (unlockMouse.containsMouse ? theme.hover : theme.bg)
+                        color: unlockMouse.pressed ? "#d9d9d9" : (unlockMouse.containsMouse ? "#f2f2f2" : "#ffffff")
                         border.width: 1
-                        border.color: (root.context.currentText !== "" && !root.context.unlockInProgress) ? theme.fg : theme.border
-                        opacity: (root.context.currentText !== "" && !root.context.unlockInProgress) ? 1.0 : 0.6
+                        border.color: "#ffffff"
+                        opacity: (root.context.currentText !== "" && !root.context.unlockInProgress) ? 1.0 : 0.7
 
                         Text {
                             anchors.centerIn: parent
                             text: root.context.unlockInProgress ? "..." : t.unlock
-                            color: theme.fg
+                            color: "#000000"
                             font.family: config.fontFamily
                             font.pixelSize: 12
+                            font.weight: Font.Medium
                         }
 
                         MouseArea {
