@@ -6,6 +6,7 @@ Includes:
 - **Top bar** (`shell.qml`) — workspaces, active window title, clock, volume (PipeWire), battery (auto-hidden on desktops), system tray, wallpaper button, settings button, and a power menu.
 - **App launcher** (`Launcher.qml`) — rofi-style centered overlay with fuzzy/subsequence filtering, keyboard navigation, and IPC toggle (`qs ipc call launcher toggle`).
 - **Wallpaper switcher** (`WallpaperSwitcher.qml`) — monochrome overlay that lists images from `~/Pictures/Wallpapers`, applies the selected wallpaper with `swaybg`, and persists it in `~/.config/hypr/hyprland.lua`.
+- **Lock screen** (`LockSurface.qml` + `LockContext.qml`) — Noctalia-inspired lock screen with PAM authentication, clock/date, wallpaper backdrop, and themed styling. Toggle with `qs ipc call lock lock` (or `SUPER + L`).
 - **Settings** — built-in settings overlay (font, clock on/off, language: English / Ukrainian / Polish), saved to `~/.config/quickshell/monoshell.json`.
 
 ## Preview
@@ -36,11 +37,12 @@ cd monoshell
 ./install.sh
 ```
 
-The installer copies `shell.qml`, `Launcher.qml`, `WallpaperSwitcher.qml`, and `launcher_art.txt` into `~/.config/quickshell/` (existing files are backed up to `~/.config/quickshell/backup-<timestamp>/`).
+The installer copies the shell QML files, `launcher_art.txt`, and `pam/password.conf` into `~/.config/quickshell/` (existing files are backed up to `~/.config/quickshell/backup-<timestamp>/`).
 
 It also adds Hyprland keybinds (if missing) to `hyprland.lua` / `hyprland.conf`:
 - `SUPER + D` — launcher
 - `SUPER + W` — wallpaper switcher
+- `SUPER + L` — lock screen
 
 Then run the shell:
 
@@ -51,8 +53,9 @@ qs -n
 ### Manual install
 
 ```sh
-mkdir -p ~/.config/quickshell
-cp shell.qml Launcher.qml WallpaperSwitcher.qml launcher_art.txt ~/.config/quickshell/
+mkdir -p ~/.config/quickshell/pam
+cp shell.qml Launcher.qml WallpaperSwitcher.qml LockContext.qml LockSurface.qml launcher_art.txt ~/.config/quickshell/
+cp pam/password.conf ~/.config/quickshell/pam/
 qs -n
 ```
 
@@ -70,6 +73,7 @@ The installer automatically adds (if missing):
 - autostart: `qs -n`
 - `SUPER + D` — launcher toggle
 - `SUPER + W` — wallpaper switcher toggle
+- `SUPER + L` — lock screen
 
 Reload Hyprland after install if needed:
 
@@ -82,6 +86,9 @@ hyprctl reload
 - `shell.qml` — shell root + bar
 - `Launcher.qml` — launcher overlay window (imported by `shell.qml`)
 - `WallpaperSwitcher.qml` — wallpaper picker overlay (imported by `shell.qml`)
+- `LockContext.qml` — PAM authentication context for the lock screen
+- `LockSurface.qml` — lock screen UI (clock, password input, wallpaper backdrop)
+- `pam/password.conf` — PAM service config used by the lock screen
 - `launcher_art.txt` — ASCII art shown in the launcher
 - `install.sh` — installer script (copies shell files into `~/.config/quickshell/`)
 

@@ -70,29 +70,35 @@ ShellRoot {
             readonly property var palette: (adaptToWallpaperColors && wallpaperPalette) ? wallpaperPalette : themePalette
 
             readonly property var locales: ({
-                en: { power: "Power", logout: "Logout", reboot: "Reboot", shutdown: "Shutdown",
+                en: { power: "Power", lock: "Lock", logout: "Logout", reboot: "Reboot", shutdown: "Shutdown",
                       powerHint: "Esc cancel   Enter confirm", search: "Search...", noMatches: "no matches",
                       wallpapers: "Wallpapers", noWallpapers: "no wallpapers found",
                       wallpaperHint: "Enter apply   Esc cancel   j/k or arrows navigate",
                       noSelection: "no selection", loading: "loading...", previewUnavailable: "preview unavailable",
                       settings: "Settings", font: "Font", clock: "Clock", language: "Language", theme: "Theme",
                       wallpaperColors: "Wallpaper colors",
+                      enterPassword: "Enter password", password: "Password", unlocking: "Unlocking...", unlock: "Unlock",
+                      passwordRequired: "Password required", incorrectPassword: "Incorrect password", unlockHint: "Press Enter to unlock",
                       on: "On", off: "Off", close: "Close" },
-                uk: { power: "Живлення", logout: "Вийти", reboot: "Перезавантажити", shutdown: "Вимкнути",
+                uk: { power: "Живлення", lock: "Заблокувати", logout: "Вийти", reboot: "Перезавантажити", shutdown: "Вимкнути",
                       powerHint: "Esc скасувати   Enter підтвердити", search: "Пошук...", noMatches: "немає збігів",
                       wallpapers: "Шпалери", noWallpapers: "шпалер не знайдено",
                       wallpaperHint: "Enter застосувати   Esc скасувати   j/k або стрілки",
                       noSelection: "нічого не вибрано", loading: "завантаження...", previewUnavailable: "попередній перегляд недоступний",
                       settings: "Налаштування", font: "Шрифт", clock: "Годинник", language: "Мова", theme: "Тема",
                       wallpaperColors: "Кольори шпалер",
+                      enterPassword: "Введіть пароль", password: "Пароль", unlocking: "Розблокування...", unlock: "Розблокувати",
+                      passwordRequired: "Потрібен пароль", incorrectPassword: "Невірний пароль", unlockHint: "Натисніть Enter, щоб розблокувати",
                       on: "Увімк", off: "Вимк", close: "Закрити" },
-                pl: { power: "Zasilanie", logout: "Wyloguj", reboot: "Uruchom ponownie", shutdown: "Wyłącz",
+                pl: { power: "Zasilanie", lock: "Zablokuj", logout: "Wyloguj", reboot: "Uruchom ponownie", shutdown: "Wyłącz",
                       powerHint: "Esc anuluj   Enter potwierdź", search: "Szukaj...", noMatches: "brak wyników",
                       wallpapers: "Tapety", noWallpapers: "nie znaleziono tapet",
                       wallpaperHint: "Enter zastosuj   Esc anuluj   j/k lub strzałki",
                       noSelection: "brak wyboru", loading: "ładowanie...", previewUnavailable: "podgląd niedostępny",
                       settings: "Ustawienia", font: "Czcionka", clock: "Zegar", language: "Język", theme: "Motyw",
                       wallpaperColors: "Kolory tapety",
+                      enterPassword: "Wpisz hasło", password: "Hasło", unlocking: "Odblokowywanie...", unlock: "Odblokuj",
+                      passwordRequired: "Wymagane hasło", incorrectPassword: "Nieprawidłowe hasło", unlockHint: "Naciśnij Enter, aby odblokować",
                       on: "Wł.", off: "Wył.", close: "Zamknij" }
             })
 
@@ -586,6 +592,7 @@ ShellRoot {
         property bool shown: false
         property int currentIndex: 0
         readonly property var actions: [
+            { label: config.t.lock,     action: "lock" },
             { label: config.t.logout,   cmd: ["hyprctl", "dispatch", "hl.dsp.exit()"] },
             { label: config.t.reboot,   cmd: ["systemctl", "reboot"] },
             { label: config.t.shutdown, cmd: ["systemctl", "poweroff"] }
@@ -608,6 +615,10 @@ ShellRoot {
             if (currentIndex < 0 || currentIndex >= actions.length) return;
             const a = actions[currentIndex];
             hideMenu();
+            if (a.action === "lock") {
+                lockController.lock();
+                return;
+            }
             Quickshell.execDetached(a.cmd);
         }
 
@@ -859,5 +870,62 @@ ShellRoot {
     }
     Launcher {
         cfg: config
+    }
+
+    // ---------- lock screen ----------
+    QtObject {
+        id: lockController
+        property string wallpaperPath: ""
+
+        function refreshWallpaper() {
+            lockWallpaperProc.running = false;
+            lockWallpaperProc.running = true;
+        }
+
+        function lock() {
+            refreshWallpaper();
+            lockContext.reset();
+            sessionLock.locked = true;
+        }
+    }
+
+    Process {
+        id: lockWallpaperProc
+        command: ["sh", "-c", "sed -n \"s/.*swaybg -i \\([^ \\\"']*\\).*/\\1/p\" \"$HOME/.config/hypr/hyprland.lua\" 2>/dev/null | head -1 | sed \"s#^~#$HOME#\""]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const p = String(text || "").trim();
+                if (p !== "") lockController.wallpaperPath = p;
+            }
+        }
+    }
+
+    LockContext {
+        id: lockContext
+        onUnlocked: sessionLock.locked = false
+    }
+
+    WlSessionLock {
+        id: sessionLock
+        locked: false
+
+        WlSessionLockSurface {
+            LockSurface {
+                anchors.fill: parent
+                context: lockContext
+                theme: config.palette
+                config: config
+                wallpaperPath: lockController.wallpaperPath
+            }
+        }
+    }
+
+    IpcHandler {
+        target: "lock"
+        function lock(): void { lockController.lock(); }
+        function toggle(): void {
+            if (sessionLock.locked) return;
+            lockController.lock();
+        }
     }
 }

@@ -6,7 +6,7 @@ set -euo pipefail
 
 SRC_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 DEST_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell"
-FILES=(shell.qml Launcher.qml WallpaperSwitcher.qml launcher_art.txt)
+FILES=(shell.qml Launcher.qml WallpaperSwitcher.qml LockContext.qml LockSurface.qml launcher_art.txt)
 BACKUP_DIR="$DEST_DIR/backup-$(date +%Y%m%d-%H%M%S)"
 
 for f in "${FILES[@]}"; do
@@ -15,6 +15,11 @@ for f in "${FILES[@]}"; do
     exit 1
   fi
 done
+
+if [[ ! -f "$SRC_DIR/pam/password.conf" ]]; then
+  echo "error: missing pam/password.conf in $SRC_DIR" >&2
+  exit 1
+fi
 
 mkdir -p "$DEST_DIR"
 
@@ -40,6 +45,9 @@ fi
 for f in "${FILES[@]}"; do
   install -m 0644 "$SRC_DIR/$f" "$DEST_DIR/$f"
 done
+
+mkdir -p "$DEST_DIR/pam"
+install -m 0644 "$SRC_DIR/pam/password.conf" "$DEST_DIR/pam/password.conf"
 
 echo "Installed monoshell to: $DEST_DIR"
 
@@ -88,6 +96,18 @@ LUA
       echo "Wallpaper bind already present in $lua_conf"
     fi
 
+    if ! grep -Fq 'qs ipc call lock lock' "$lua_conf"; then
+      cat >> "$lua_conf" <<'LUA'
+
+-- monoshell: lock screen
+hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("qs ipc call lock lock"))
+LUA
+      echo "Added lock bind (SUPER+L) to $lua_conf"
+      changed=1
+    else
+      echo "Lock bind already present in $lua_conf"
+    fi
+
     if [[ "$changed" -eq 1 ]]; then
       echo "Reload Hyprland to apply binds: hyprctl reload"
     fi
@@ -130,6 +150,18 @@ CONF
       changed=1
     else
       echo "Wallpaper bind already present in $conf"
+    fi
+
+    if ! grep -Fq 'qs ipc call lock lock' "$conf"; then
+      cat >> "$conf" <<'CONF'
+
+# monoshell: lock screen
+bind = $mainMod, L, exec, qs ipc call lock lock
+CONF
+      echo "Added lock bind (SUPER+L) to $conf"
+      changed=1
+    else
+      echo "Lock bind already present in $conf"
     fi
 
     if [[ "$changed" -eq 1 ]]; then
