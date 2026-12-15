@@ -8,10 +8,10 @@ Rectangle {
     id: root
 
     required property var context
-    required property var theme
     required property var config
     property string wallpaperPath: ""
 
+    readonly property var theme: config.palette
     readonly property var t: config.t
 
     color: theme.bg
