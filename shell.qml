@@ -38,6 +38,8 @@ ShellRoot {
             property string themeName: "matteBlack"
             property bool adaptToWallpaperColors: false
             property var wallpaperPalette: null
+            property string wallpaperDir: Quickshell.env("HOME") + "/Pictures/Wallpapers"
+            property bool setupCompleted: false
 
             readonly property var themes: ({
                 matteBlack: {
@@ -77,6 +79,10 @@ ShellRoot {
                       noSelection: "no selection", loading: "loading...", previewUnavailable: "preview unavailable",
                       settings: "Settings", font: "Font", clock: "Clock", language: "Language", theme: "Theme",
                       wallpaperColors: "Wallpaper colors",
+                      wallpaperPath: "Wallpaper folder",
+                      setupWizard: "Setup wizard", runSetupWizard: "Run setup wizard",
+                      setupTitle: "Welcome to monoshell", setupSubtitle: "Choose your basic settings. You can change them later in Settings.",
+                      setupFinish: "Finish", setupNext: "Next", setupBack: "Back",
                       enterPassword: "Enter password", password: "Password", unlocking: "Unlocking...", unlock: "Unlock",
                       passwordRequired: "Password required", incorrectPassword: "Incorrect password", unlockHint: "Press Enter to unlock",
                       on: "On", off: "Off", close: "Close" },
@@ -87,6 +93,10 @@ ShellRoot {
                       noSelection: "нічого не вибрано", loading: "завантаження...", previewUnavailable: "попередній перегляд недоступний",
                       settings: "Налаштування", font: "Шрифт", clock: "Годинник", language: "Мова", theme: "Тема",
                       wallpaperColors: "Кольори шпалер",
+                      wallpaperPath: "Папка шпалер",
+                      setupWizard: "Майстер налаштування", runSetupWizard: "Запустити майстер",
+                      setupTitle: "Вітаємо в monoshell", setupSubtitle: "Оберіть базові налаштування. Пізніше їх можна змінити в Налаштуваннях.",
+                      setupFinish: "Готово", setupNext: "Далі", setupBack: "Назад",
                       enterPassword: "Введіть пароль", password: "Пароль", unlocking: "Розблокування...", unlock: "Розблокувати",
                       passwordRequired: "Потрібен пароль", incorrectPassword: "Невірний пароль", unlockHint: "Натисніть Enter, щоб розблокувати",
                       on: "Увімк", off: "Вимк", close: "Закрити" },
@@ -97,6 +107,10 @@ ShellRoot {
                       noSelection: "brak wyboru", loading: "ładowanie...", previewUnavailable: "podgląd niedostępny",
                       settings: "Ustawienia", font: "Czcionka", clock: "Zegar", language: "Język", theme: "Motyw",
                       wallpaperColors: "Kolory tapety",
+                      wallpaperPath: "Folder tapet",
+                      setupWizard: "Kreator konfiguracji", runSetupWizard: "Uruchom kreator",
+                      setupTitle: "Witamy w monoshell", setupSubtitle: "Wybierz podstawowe ustawienia. Możesz je później zmienić w Ustawieniach.",
+                      setupFinish: "Gotowe", setupNext: "Dalej", setupBack: "Wstecz",
                       enterPassword: "Wpisz hasło", password: "Hasło", unlocking: "Odblokowywanie...", unlock: "Odblokuj",
                       passwordRequired: "Wymagane hasło", incorrectPassword: "Nieprawidłowe hasło", unlockHint: "Naciśnij Enter, aby odblokować",
                       on: "Wł.", off: "Wył.", close: "Zamknij" }
@@ -188,23 +202,33 @@ ShellRoot {
                     showClock: showClock,
                     locale: locale,
                     themeName: themeName,
-                    adaptToWallpaperColors: adaptToWallpaperColors
+                    adaptToWallpaperColors: adaptToWallpaperColors,
+                    wallpaperDir: wallpaperDir,
+                    setupCompleted: setupCompleted
                 }, null, 2));
             }
 
             function loadFrom(text) {
+                let loadedExisting = false;
                 try {
                     const o = JSON.parse(text);
+                    const hasKnown = ("fontFamily" in o) || ("locale" in o) || ("themeName" in o) || ("showClock" in o) || ("adaptToWallpaperColors" in o) || ("wallpaperDir" in o);
                     if (typeof o.fontFamily === "string" && o.fontFamily.length > 0) fontFamily = o.fontFamily;
                     if (typeof o.showClock === "boolean") showClock = o.showClock;
                     if (typeof o.locale === "string" && locales[o.locale]) locale = o.locale;
                     if (typeof o.themeName === "string" && themes[o.themeName]) themeName = o.themeName;
                     if (typeof o.adaptToWallpaperColors === "boolean") adaptToWallpaperColors = o.adaptToWallpaperColors;
+                    if (typeof o.wallpaperDir === "string" && o.wallpaperDir.length > 0) wallpaperDir = o.wallpaperDir;
+                    if (typeof o.setupCompleted === "boolean") setupCompleted = o.setupCompleted;
+                    else if (hasKnown) setupCompleted = true; // existing users
+                    loadedExisting = hasKnown || o.setupCompleted === true;
                 } catch (e) {
                     console.log("monoshell config load failed:", e);
                 }
                 if (adaptToWallpaperColors)
                     extractWallpaperPalette();
+                if (!setupCompleted)
+                    setupWizard.open();
             }
         }
 
@@ -214,6 +238,17 @@ ShellRoot {
             blockLoading: true
             printErrors: false
             onLoaded: config.loadFrom(text())
+        }
+
+        Timer {
+            id: setupWizardStartup
+            interval: 400
+            repeat: false
+            running: true
+            onTriggered: {
+                if (!config.setupCompleted)
+                    setupWizard.open();
+            }
         }
 
         Process {
@@ -766,6 +801,7 @@ ShellRoot {
             else if (currentIndex === 2) cycleLocale(1);
             else if (currentIndex === 3) cycleTheme(1);
             else if (currentIndex === 4) toggleWallpaperColors();
+            else if (currentIndex === 5) { hideMenu(); setupWizard.open(); }
         }
 
         function adjustRow(dir) {
@@ -774,6 +810,7 @@ ShellRoot {
             else if (currentIndex === 2) cycleLocale(dir);
             else if (currentIndex === 3) cycleTheme(dir);
             else if (currentIndex === 4) toggleWallpaperColors();
+            else if (currentIndex === 5) { hideMenu(); setupWizard.open(); }
         }
 
         Timer { id: settingsTimer; interval: 50; onTriggered: settingsBox.forceActiveFocus() }
@@ -791,7 +828,7 @@ ShellRoot {
 
             Keys.onPressed: (event) => {
                 if (event.key === Qt.Key_Escape) { settingsMenu.hideMenu(); event.accepted = true; }
-                else if (event.key === Qt.Key_Down || event.key === Qt.Key_J) { settingsMenu.currentIndex = Math.min(settingsMenu.currentIndex + 1, 4); event.accepted = true; }
+                else if (event.key === Qt.Key_Down || event.key === Qt.Key_J) { settingsMenu.currentIndex = Math.min(settingsMenu.currentIndex + 1, 5); event.accepted = true; }
                 else if (event.key === Qt.Key_Up || event.key === Qt.Key_K) { settingsMenu.currentIndex = Math.max(settingsMenu.currentIndex - 1, 0); event.accepted = true; }
                 else if (event.key === Qt.Key_Right || event.key === Qt.Key_L || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) { settingsMenu.adjustRow(1); event.accepted = true; }
                 else if (event.key === Qt.Key_Left || event.key === Qt.Key_H) { settingsMenu.adjustRow(-1); event.accepted = true; }
@@ -818,7 +855,8 @@ ShellRoot {
                         { label: config.t.clock, value: config.showClock ? config.t.on : config.t.off },
                         { label: config.t.language, value: ({en:"English", uk:"Українська", pl:"Polski"})[config.locale] || "English" },
                         { label: config.t.theme, value: config.palette.name },
-                        { label: config.t.wallpaperColors, value: config.adaptToWallpaperColors ? config.t.on : config.t.off }
+                        { label: config.t.wallpaperColors, value: config.adaptToWallpaperColors ? config.t.on : config.t.off },
+                        { label: config.t.setupWizard, value: config.t.runSetupWizard }
                     ]
 
                     delegate: Rectangle {
@@ -859,6 +897,230 @@ ShellRoot {
                     font.family: config.fontFamily
                     font.pixelSize: 11
                     topPadding: 10
+                }
+            }
+        }
+    }
+
+    PanelWindow {
+        id: setupWizard
+
+        property bool shown: false
+        property int currentIndex: 0
+        readonly property var themeOptions: ["matteBlack", "gruvboxDark", "catppuccinMocha", "rosePine"]
+
+        visible: shown
+        color: "transparent"
+        exclusiveZone: 0
+        anchors { top: true; bottom: true; left: true; right: true }
+
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+        WlrLayershell.namespace: "quickshell-setupwizard"
+
+        function open() { if (shown) return; shown = true; currentIndex = 0; wizardTimer.restart(); }
+        function close(save) {
+            shown = false;
+            if (save) {
+                config.setupCompleted = true;
+                config.save();
+                if (config.adaptToWallpaperColors) config.extractWallpaperPalette();
+            }
+        }
+        function finish() { close(true); }
+
+        function cycleLocale(dir) {
+            const opts = ["en", "uk", "pl"];
+            let i = opts.indexOf(config.locale);
+            if (i < 0) i = 0;
+            i = (i + dir + opts.length) % opts.length;
+            config.locale = opts[i];
+        }
+        function cycleTheme(dir) {
+            let i = themeOptions.indexOf(config.themeName);
+            if (i < 0) i = 0;
+            i = (i + dir + themeOptions.length) % themeOptions.length;
+            config.themeName = themeOptions[i];
+        }
+        function toggleWallpaperColors() {
+            config.adaptToWallpaperColors = !config.adaptToWallpaperColors;
+        }
+        function activateRow() {
+            if (currentIndex === 0) cycleLocale(1);
+            else if (currentIndex === 1) cycleTheme(1);
+            else if (currentIndex === 2) toggleWallpaperColors();
+            else if (currentIndex === 3) { /* click the path field to edit */ }
+            else if (currentIndex === 4) finish();
+        }
+        function adjustRow(dir) {
+            if (currentIndex === 0) cycleLocale(dir);
+            else if (currentIndex === 1) cycleTheme(dir);
+            else if (currentIndex === 2) toggleWallpaperColors();
+            else if (currentIndex === 3) { /* path edited manually */ }
+            else if (currentIndex === 4) finish();
+        }
+
+        Timer { id: wizardTimer; interval: 50; onTriggered: wizardBox.forceActiveFocus() }
+
+        MouseArea { anchors.fill: parent; onClicked: wizardBox.forceActiveFocus() }
+
+        Rectangle {
+            id: wizardBox
+            anchors.centerIn: parent
+            width: 560
+            height: wizardCol.implicitHeight + 48
+            color: theme.panelBg
+            border.width: 1
+            border.color: theme.borderStrong
+            focus: setupWizard.shown
+
+            Keys.onPressed: (event) => {
+                if (event.key === Qt.Key_Escape) { setupWizard.finish(); event.accepted = true; }
+                else if (event.key === Qt.Key_Down || event.key === Qt.Key_J) { setupWizard.currentIndex = Math.min(setupWizard.currentIndex + 1, 4); event.accepted = true; }
+                else if (event.key === Qt.Key_Up || event.key === Qt.Key_K) { setupWizard.currentIndex = Math.max(setupWizard.currentIndex - 1, 0); event.accepted = true; }
+                else if (event.key === Qt.Key_Right || event.key === Qt.Key_L) { setupWizard.adjustRow(1); event.accepted = true; }
+                else if (event.key === Qt.Key_Left || event.key === Qt.Key_H) { setupWizard.adjustRow(-1); event.accepted = true; }
+                else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) { setupWizard.activateRow(); event.accepted = true; }
+            }
+
+            MouseArea { anchors.fill: parent }
+
+            Column {
+                id: wizardCol
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 24 }
+                spacing: 10
+
+                Text {
+                    text: config.t.setupTitle
+                    color: theme.fg
+                    font.family: config.fontFamily
+                    font.pixelSize: 24
+                    font.weight: Font.DemiBold
+                }
+
+                Text {
+                    text: config.t.setupSubtitle
+                    color: theme.dim
+                    font.family: config.fontFamily
+                    font.pixelSize: 12
+                    wrapMode: Text.Wrap
+                    width: parent.width
+                    bottomPadding: 8
+                }
+
+                Repeater {
+                    model: [
+                        { label: config.t.language, value: ({en:"English", uk:"Українська", pl:"Polski"})[config.locale] || "English", kind: "choice" },
+                        { label: config.t.theme, value: config.palette.name, kind: "choice" },
+                        { label: config.t.wallpaperColors, value: config.adaptToWallpaperColors ? config.t.on : config.t.off, kind: "choice" },
+                        { label: config.t.wallpaperPath, value: config.wallpaperDir, kind: "path" },
+                        { label: config.t.setupFinish, value: "Enter", kind: "action" }
+                    ]
+
+                    delegate: Rectangle {
+                        required property var modelData
+                        required property int index
+                        width: wizardCol.width
+                        height: modelData.kind === "path" ? 64 : 40
+                        radius: 4
+                        color: setupWizard.currentIndex === index ? theme.sel : "transparent"
+                        border.width: setupWizard.currentIndex === index ? 1 : 0
+                        border.color: theme.border
+
+                        Column {
+                            anchors {
+                                left: parent.left
+                                right: parent.right
+                                leftMargin: 10
+                                rightMargin: 10
+                                verticalCenter: parent.verticalCenter
+                            }
+                            spacing: 4
+
+                            Row {
+                                width: parent.width
+                                spacing: 8
+
+                                Text {
+                                    width: parent.width - valueText.implicitWidth - 8
+                                    text: modelData.label
+                                    color: setupWizard.currentIndex === index ? theme.fg : theme.text
+                                    font.family: config.fontFamily
+                                    font.pixelSize: 14
+                                    elide: Text.ElideRight
+                                }
+
+                                Text {
+                                    id: valueText
+                                    text: modelData.kind === "path" ? "" : modelData.value
+                                    color: setupWizard.currentIndex === index ? theme.fg : theme.dim
+                                    font.family: config.fontFamily
+                                    font.pixelSize: 13
+                                }
+                            }
+
+                            Rectangle {
+                                visible: modelData.kind === "path"
+                                width: parent.width
+                                height: 28
+                                radius: 4
+                                color: theme.hover
+                                border.width: 1
+                                border.color: pathInput.activeFocus ? theme.fg : theme.border
+
+                                TextInput {
+                                    id: pathInput
+                                    anchors {
+                                        fill: parent
+                                        leftMargin: 8
+                                        rightMargin: 8
+                                    }
+                                    verticalAlignment: TextInput.AlignVCenter
+                                    color: theme.fg
+                                    selectionColor: theme.sel
+                                    selectedTextColor: theme.fg
+                                    font.family: config.fontFamily
+                                    font.pixelSize: 12
+                                    clip: true
+                                    Component.onCompleted: text = config.wallpaperDir
+                                    onTextEdited: config.wallpaperDir = text
+                                    onActiveFocusChanged: if (activeFocus) setupWizard.currentIndex = index
+                                    Connections {
+                                        target: config
+                                        function onWallpaperDirChanged() {
+                                            if (!pathInput.activeFocus) pathInput.text = config.wallpaperDir;
+                                        }
+                                    }
+                                    Keys.onPressed: (event) => {
+                                        if (event.key === Qt.Key_Escape) { wizardBox.forceActiveFocus(); event.accepted = true; }
+                                        else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) { wizardBox.forceActiveFocus(); event.accepted = true; }
+                                        else if (event.key === Qt.Key_Down) { wizardBox.forceActiveFocus(); setupWizard.currentIndex = Math.min(setupWizard.currentIndex + 1, 4); event.accepted = true; }
+                                        else if (event.key === Qt.Key_Up) { wizardBox.forceActiveFocus(); setupWizard.currentIndex = Math.max(setupWizard.currentIndex - 1, 0); event.accepted = true; }
+                                    }
+                                }
+                            }
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            acceptedButtons: Qt.LeftButton
+                            onEntered: setupWizard.currentIndex = index
+                            onClicked: {
+                                setupWizard.currentIndex = index;
+                                if (modelData.kind === "path") pathInput.forceActiveFocus();
+                                else setupWizard.activateRow();
+                            }
+                        }
+                    }
+                }
+
+                Text {
+                    text: "↑/↓ navigate   ←/→ change   Enter select   Esc finish"
+                    color: theme.dim
+                    font.family: config.fontFamily
+                    font.pixelSize: 11
+                    topPadding: 8
                 }
             }
         }

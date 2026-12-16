@@ -11,7 +11,8 @@ PanelWindow {
     id: root
 
     property bool shown: false
-    property string wallpapersDir: Quickshell.env("HOME") + "/Pictures/Wallpapers"
+    property string wallpapersDir: (cfg && cfg.wallpaperDir && cfg.wallpaperDir.length > 0)
+        ? cfg.wallpaperDir : (Quickshell.env("HOME") + "/Pictures/Wallpapers")
     property string currentWall: ""
     property string currentPath: ""
     property string selectedPath: ""
