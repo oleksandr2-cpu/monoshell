@@ -7,7 +7,8 @@ Includes:
 - **App launcher** (`Launcher.qml`) — rofi-style centered overlay with fuzzy/subsequence filtering, keyboard navigation, and IPC toggle (`qs ipc call launcher toggle`).
 - **Wallpaper switcher** (`WallpaperSwitcher.qml`) — monochrome overlay that lists images from `~/Pictures/Wallpapers`, applies the selected wallpaper with `swaybg`, and persists it in `~/.config/hypr/hyprland.lua`.
 - **Lock screen** (`LockSurface.qml` + `LockContext.qml`) — Noctalia-inspired lock screen with PAM authentication, clock/date, wallpaper backdrop, and themed styling. Toggle with `qs ipc call lock lock` (or `SUPER + L`).
-- **Setup wizard** — first-run wizard to pick language, theme, wallpaper colors, and wallpapers folder (can be re-opened from Settings).
+- **Setup wizard** — first-run wizard to pick language, theme, bar position, wallpaper colors, and wallpapers folder (can be re-opened from Settings).
+- **Bar position** — place the bar on top, bottom, left, or right (configurable in Settings / Setup wizard).
 - **Settings** — built-in settings overlay (font, clock on/off, language, theme, wallpaper colors, setup wizard), saved to `~/.config/quickshell/monoshell.json`.
 
 ## Preview

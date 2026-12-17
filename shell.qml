@@ -15,19 +15,22 @@ ShellRoot {
     PanelWindow {
         id: bar
 
+        readonly property bool vertical: config.barPosition === "left" || config.barPosition === "right"
+        readonly property bool bottom: config.barPosition === "bottom"
+
         // Required for Pipewire to report live volume changes.
         PwObjectTracker {
             objects: [Pipewire.defaultAudioSink]
         }
 
-        anchors {
-            top: true
-            left: true
-            right: true
-        }
+        anchors.top: config.barPosition === "top" || bar.vertical
+        anchors.bottom: config.barPosition === "bottom" || bar.vertical
+        anchors.left: config.barPosition === "left" || !bar.vertical
+        anchors.right: config.barPosition === "right" || !bar.vertical
 
-        implicitHeight: 30
-        exclusiveZone: 30
+        implicitHeight: bar.vertical ? 0 : 30
+        implicitWidth: bar.vertical ? 40 : 0
+        exclusiveZone: bar.vertical ? 40 : 30
         color: theme.bg
 
         QtObject {
@@ -40,6 +43,7 @@ ShellRoot {
             property var wallpaperPalette: null
             property string wallpaperDir: Quickshell.env("HOME") + "/Pictures/Wallpapers"
             property bool setupCompleted: false
+            property string barPosition: "top" // top, bottom, left, right
 
             readonly property var themes: ({
                 matteBlack: {
@@ -80,6 +84,7 @@ ShellRoot {
                       settings: "Settings", font: "Font", clock: "Clock", language: "Language", theme: "Theme",
                       wallpaperColors: "Wallpaper colors",
                       wallpaperPath: "Wallpaper folder",
+                      barPosition: "Bar position", posTop: "Top", posBottom: "Bottom", posLeft: "Left", posRight: "Right",
                       setupWizard: "Setup wizard", runSetupWizard: "Run setup wizard",
                       setupTitle: "Welcome to monoshell", setupSubtitle: "Choose your basic settings. You can change them later in Settings.",
                       setupFinish: "Finish", setupNext: "Next", setupBack: "Back",
@@ -94,6 +99,7 @@ ShellRoot {
                       settings: "Налаштування", font: "Шрифт", clock: "Годинник", language: "Мова", theme: "Тема",
                       wallpaperColors: "Кольори шпалер",
                       wallpaperPath: "Папка шпалер",
+                      barPosition: "Позиція панелі", posTop: "Зверху", posBottom: "Знизу", posLeft: "Ліворуч", posRight: "Праворуч",
                       setupWizard: "Майстер налаштування", runSetupWizard: "Запустити майстер",
                       setupTitle: "Вітаємо в monoshell", setupSubtitle: "Оберіть базові налаштування. Пізніше їх можна змінити в Налаштуваннях.",
                       setupFinish: "Готово", setupNext: "Далі", setupBack: "Назад",
@@ -108,6 +114,7 @@ ShellRoot {
                       settings: "Ustawienia", font: "Czcionka", clock: "Zegar", language: "Język", theme: "Motyw",
                       wallpaperColors: "Kolory tapety",
                       wallpaperPath: "Folder tapet",
+                      barPosition: "Pozycja paska", posTop: "Góra", posBottom: "Dół", posLeft: "Lewo", posRight: "Prawo",
                       setupWizard: "Kreator konfiguracji", runSetupWizard: "Uruchom kreator",
                       setupTitle: "Witamy w monoshell", setupSubtitle: "Wybierz podstawowe ustawienia. Możesz je później zmienić w Ustawieniach.",
                       setupFinish: "Gotowe", setupNext: "Dalej", setupBack: "Wstecz",
@@ -204,7 +211,8 @@ ShellRoot {
                     themeName: themeName,
                     adaptToWallpaperColors: adaptToWallpaperColors,
                     wallpaperDir: wallpaperDir,
-                    setupCompleted: setupCompleted
+                    setupCompleted: setupCompleted,
+                    barPosition: barPosition
                 }, null, 2));
             }
 
@@ -220,6 +228,7 @@ ShellRoot {
                     if (typeof o.adaptToWallpaperColors === "boolean") adaptToWallpaperColors = o.adaptToWallpaperColors;
                     if (typeof o.wallpaperDir === "string" && o.wallpaperDir.length > 0) wallpaperDir = o.wallpaperDir;
                     if (typeof o.setupCompleted === "boolean") setupCompleted = o.setupCompleted;
+                    if (typeof o.barPosition === "string" && ["top","bottom","left","right"].indexOf(o.barPosition) !== -1) barPosition = o.barPosition;
                     else if (hasKnown) setupCompleted = true; // existing users
                     loadedExisting = hasKnown || o.setupCompleted === true;
                 } catch (e) {
@@ -335,19 +344,22 @@ ShellRoot {
             }
         }
 
-        // hairline along the bottom edge
+        // hairline along the bar edge
         Rectangle {
             anchors {
-                left: parent.left
-                right: parent.right
-                bottom: parent.bottom
+                left: bar.vertical ? (config.barPosition === "right" ? parent.left : undefined) : parent.left
+                right: bar.vertical ? (config.barPosition === "left" ? parent.right : undefined) : parent.right
+                top: bar.vertical ? parent.top : (bar.bottom ? parent.top : undefined)
+                bottom: bar.vertical ? parent.bottom : (bar.bottom ? undefined : parent.bottom)
             }
-            height: 1
+            width: bar.vertical ? 1 : 0
+            height: bar.vertical ? 0 : 1
             color: theme.border
         }
 
         // ---------- left: workspaces + active window ----------
         Row {
+            visible: !bar.vertical
             anchors {
                 left: parent.left
                 leftMargin: 10
@@ -412,7 +424,7 @@ ShellRoot {
 
         // ---------- center: clock ----------
         Text {
-            visible: config.showClock
+            visible: config.showClock && !bar.vertical
             anchors.centerIn: parent
             text: Qt.formatDateTime(clock.date, "HH:mm")
             color: theme.fg
@@ -423,6 +435,7 @@ ShellRoot {
 
         // ---------- right: volume, battery, tray, power ----------
         Row {
+            visible: !bar.vertical
             anchors {
                 right: parent.right
                 rightMargin: 10
@@ -619,6 +632,81 @@ ShellRoot {
                 }
             }
         }
+
+        // ---------- vertical layout (left/right bar) ----------
+        Column {
+            visible: bar.vertical
+            anchors {
+                top: parent.top
+                topMargin: 8
+                horizontalCenter: parent.horizontalCenter
+            }
+            spacing: 8
+
+            Repeater {
+                model: Hyprland.workspaces
+                delegate: Rectangle {
+                    id: vwsPill
+                    required property var modelData
+                    visible: modelData.id > 0
+                    width: visible ? 22 : 0
+                    height: 18
+                    radius: 4
+                    color: modelData.focused ? theme.fg
+                        : (vwsMouse.containsMouse ? theme.hover
+                        : (modelData.toplevels.length > 0 ? "#161616" : "transparent"))
+                    border.width: modelData.urgent ? 1 : 0
+                    border.color: theme.fg
+                    Text {
+                        anchors.centerIn: parent
+                        text: vwsPill.modelData.id
+                        color: vwsPill.modelData.focused ? theme.bg
+                            : (vwsPill.modelData.toplevels.length > 0 ? theme.dim : theme.faint)
+                        font.family: theme.font
+                        font.pixelSize: 10
+                        font.weight: Font.Medium
+                    }
+                    MouseArea { id: vwsMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: vwsPill.modelData.activate() }
+                }
+            }
+        }
+
+        Text {
+            visible: bar.vertical && config.showClock
+            anchors.centerIn: parent
+            text: Qt.formatDateTime(clock.date, "HH\nmm")
+            color: theme.fg
+            font.family: theme.font
+            font.pixelSize: 11
+            font.weight: Font.Medium
+            horizontalAlignment: Text.AlignHCenter
+        }
+
+        Column {
+            visible: bar.vertical
+            anchors {
+                bottom: parent.bottom
+                bottomMargin: 8
+                horizontalCenter: parent.horizontalCenter
+            }
+            spacing: 10
+
+            Rectangle {
+                width: 22; height: 20; radius: 4; color: "transparent"
+                Text { anchors.centerIn: parent; text: "\uF03E"; color: theme.dim; font.family: theme.font; font.pixelSize: 11 }
+                MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: wallpaperSwitcher.toggle() }
+            }
+            Rectangle {
+                width: 22; height: 20; radius: 4; color: "transparent"
+                Text { anchors.centerIn: parent; text: "\uF013"; color: theme.dim; font.family: theme.font; font.pixelSize: 12 }
+                MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: settingsMenu.toggle() }
+            }
+            Rectangle {
+                width: 22; height: 20; radius: 4; color: "#000000"
+                Text { anchors.centerIn: parent; text: "\uF011"; color: theme.dim; font.family: theme.font; font.pixelSize: 12 }
+                MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: powerMenu.toggle() }
+            }
+        }
     }
 
     PanelWindow {
@@ -743,6 +831,7 @@ ShellRoot {
             "monospace"
         ]
         readonly property var themeOptions: ["matteBlack", "gruvboxDark", "catppuccinMocha", "rosePine"]
+        readonly property var positionOptions: ["top", "bottom", "left", "right"]
 
         visible: shown
         color: "transparent"
@@ -795,13 +884,22 @@ ShellRoot {
                 config.extractWallpaperPalette();
         }
 
+        function cycleBarPosition(dir) {
+            let i = positionOptions.indexOf(config.barPosition);
+            if (i < 0) i = 0;
+            i = (i + dir + positionOptions.length) % positionOptions.length;
+            config.barPosition = positionOptions[i];
+            config.save();
+        }
+
         function activateRow() {
             if (currentIndex === 0) cycleFont(1);
             else if (currentIndex === 1) toggleClock();
             else if (currentIndex === 2) cycleLocale(1);
             else if (currentIndex === 3) cycleTheme(1);
             else if (currentIndex === 4) toggleWallpaperColors();
-            else if (currentIndex === 5) { hideMenu(); setupWizard.open(); }
+            else if (currentIndex === 5) cycleBarPosition(1);
+            else if (currentIndex === 6) { hideMenu(); setupWizard.open(); }
         }
 
         function adjustRow(dir) {
@@ -810,7 +908,8 @@ ShellRoot {
             else if (currentIndex === 2) cycleLocale(dir);
             else if (currentIndex === 3) cycleTheme(dir);
             else if (currentIndex === 4) toggleWallpaperColors();
-            else if (currentIndex === 5) { hideMenu(); setupWizard.open(); }
+            else if (currentIndex === 5) cycleBarPosition(dir);
+            else if (currentIndex === 6) { hideMenu(); setupWizard.open(); }
         }
 
         Timer { id: settingsTimer; interval: 50; onTriggered: settingsBox.forceActiveFocus() }
@@ -828,7 +927,7 @@ ShellRoot {
 
             Keys.onPressed: (event) => {
                 if (event.key === Qt.Key_Escape) { settingsMenu.hideMenu(); event.accepted = true; }
-                else if (event.key === Qt.Key_Down || event.key === Qt.Key_J) { settingsMenu.currentIndex = Math.min(settingsMenu.currentIndex + 1, 5); event.accepted = true; }
+                else if (event.key === Qt.Key_Down || event.key === Qt.Key_J) { settingsMenu.currentIndex = Math.min(settingsMenu.currentIndex + 1, 6); event.accepted = true; }
                 else if (event.key === Qt.Key_Up || event.key === Qt.Key_K) { settingsMenu.currentIndex = Math.max(settingsMenu.currentIndex - 1, 0); event.accepted = true; }
                 else if (event.key === Qt.Key_Right || event.key === Qt.Key_L || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) { settingsMenu.adjustRow(1); event.accepted = true; }
                 else if (event.key === Qt.Key_Left || event.key === Qt.Key_H) { settingsMenu.adjustRow(-1); event.accepted = true; }
@@ -856,6 +955,7 @@ ShellRoot {
                         { label: config.t.language, value: ({en:"English", uk:"Українська", pl:"Polski"})[config.locale] || "English" },
                         { label: config.t.theme, value: config.palette.name },
                         { label: config.t.wallpaperColors, value: config.adaptToWallpaperColors ? config.t.on : config.t.off },
+                        { label: config.t.barPosition, value: ({top: config.t.posTop, bottom: config.t.posBottom, left: config.t.posLeft, right: config.t.posRight})[config.barPosition] || config.t.posTop },
                         { label: config.t.setupWizard, value: config.t.runSetupWizard }
                     ]
 
@@ -908,6 +1008,7 @@ ShellRoot {
         property bool shown: false
         property int currentIndex: 0
         readonly property var themeOptions: ["matteBlack", "gruvboxDark", "catppuccinMocha", "rosePine"]
+        readonly property var positionOptions: ["top", "bottom", "left", "right"]
 
         visible: shown
         color: "transparent"
@@ -945,19 +1046,27 @@ ShellRoot {
         function toggleWallpaperColors() {
             config.adaptToWallpaperColors = !config.adaptToWallpaperColors;
         }
+        function cycleBarPosition(dir) {
+            let i = positionOptions.indexOf(config.barPosition);
+            if (i < 0) i = 0;
+            i = (i + dir + positionOptions.length) % positionOptions.length;
+            config.barPosition = positionOptions[i];
+        }
         function activateRow() {
             if (currentIndex === 0) cycleLocale(1);
             else if (currentIndex === 1) cycleTheme(1);
-            else if (currentIndex === 2) toggleWallpaperColors();
-            else if (currentIndex === 3) { /* click the path field to edit */ }
-            else if (currentIndex === 4) finish();
+            else if (currentIndex === 2) cycleBarPosition(1);
+            else if (currentIndex === 3) toggleWallpaperColors();
+            else if (currentIndex === 4) { /* click the path field to edit */ }
+            else if (currentIndex === 5) finish();
         }
         function adjustRow(dir) {
             if (currentIndex === 0) cycleLocale(dir);
             else if (currentIndex === 1) cycleTheme(dir);
-            else if (currentIndex === 2) toggleWallpaperColors();
-            else if (currentIndex === 3) { /* path edited manually */ }
-            else if (currentIndex === 4) finish();
+            else if (currentIndex === 2) cycleBarPosition(dir);
+            else if (currentIndex === 3) toggleWallpaperColors();
+            else if (currentIndex === 4) { /* path edited manually */ }
+            else if (currentIndex === 5) finish();
         }
 
         Timer { id: wizardTimer; interval: 50; onTriggered: wizardBox.forceActiveFocus() }
@@ -976,7 +1085,7 @@ ShellRoot {
 
             Keys.onPressed: (event) => {
                 if (event.key === Qt.Key_Escape) { setupWizard.finish(); event.accepted = true; }
-                else if (event.key === Qt.Key_Down || event.key === Qt.Key_J) { setupWizard.currentIndex = Math.min(setupWizard.currentIndex + 1, 4); event.accepted = true; }
+                else if (event.key === Qt.Key_Down || event.key === Qt.Key_J) { setupWizard.currentIndex = Math.min(setupWizard.currentIndex + 1, 5); event.accepted = true; }
                 else if (event.key === Qt.Key_Up || event.key === Qt.Key_K) { setupWizard.currentIndex = Math.max(setupWizard.currentIndex - 1, 0); event.accepted = true; }
                 else if (event.key === Qt.Key_Right || event.key === Qt.Key_L) { setupWizard.adjustRow(1); event.accepted = true; }
                 else if (event.key === Qt.Key_Left || event.key === Qt.Key_H) { setupWizard.adjustRow(-1); event.accepted = true; }
@@ -1012,6 +1121,7 @@ ShellRoot {
                     model: [
                         { label: config.t.language, value: ({en:"English", uk:"Українська", pl:"Polski"})[config.locale] || "English", kind: "choice" },
                         { label: config.t.theme, value: config.palette.name, kind: "choice" },
+                        { label: config.t.barPosition, value: ({top: config.t.posTop, bottom: config.t.posBottom, left: config.t.posLeft, right: config.t.posRight})[config.barPosition] || config.t.posTop, kind: "choice" },
                         { label: config.t.wallpaperColors, value: config.adaptToWallpaperColors ? config.t.on : config.t.off, kind: "choice" },
                         { label: config.t.wallpaperPath, value: config.wallpaperDir, kind: "path" },
                         { label: config.t.setupFinish, value: "Enter", kind: "action" }
@@ -1094,7 +1204,7 @@ ShellRoot {
                                     Keys.onPressed: (event) => {
                                         if (event.key === Qt.Key_Escape) { wizardBox.forceActiveFocus(); event.accepted = true; }
                                         else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) { wizardBox.forceActiveFocus(); event.accepted = true; }
-                                        else if (event.key === Qt.Key_Down) { wizardBox.forceActiveFocus(); setupWizard.currentIndex = Math.min(setupWizard.currentIndex + 1, 4); event.accepted = true; }
+                                        else if (event.key === Qt.Key_Down) { wizardBox.forceActiveFocus(); setupWizard.currentIndex = Math.min(setupWizard.currentIndex + 1, 5); event.accepted = true; }
                                         else if (event.key === Qt.Key_Up) { wizardBox.forceActiveFocus(); setupWizard.currentIndex = Math.max(setupWizard.currentIndex - 1, 0); event.accepted = true; }
                                     }
                                 }
