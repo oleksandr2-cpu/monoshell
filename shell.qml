@@ -51,9 +51,9 @@ ShellRoot {
             readonly property var themes: ({
                 matteBlack: {
                     name: "Matte Black",
-                    bg: "#000000", panelBg: "#000000", panelBgAlpha: "#000000f2",
+                    bg: "#000000", panelBg: "#000000", panelBgAlpha: "#000000ff",
                     fg: "#f2f2f2", text: "#c9c9c9", dim: "#9a9a9a", faint: "#4d4d4d",
-                    hover: "#1a1a1a", sel: "#262626", border: "#262626", borderStrong: "#ffffff"
+                    hover: "#141414", sel: "#1f1f1f", border: "#1f1f1f", borderStrong: "#ffffff"
                 },
                 gruvboxDark: {
                     name: "Gruvbox Dark",
