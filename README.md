@@ -9,6 +9,7 @@ Includes:
 - **Lock screen** (`LockSurface.qml` + `LockContext.qml`) — Noctalia-inspired lock screen with PAM authentication, clock/date, wallpaper backdrop, and themed styling. Toggle with `qs ipc call lock lock` (or `SUPER + L`).
 - **Setup wizard** — first-run wizard to pick language, theme, bar position, wallpaper colors, and wallpapers folder (can be re-opened from Settings).
 - **Bar position** — place the bar on top, bottom, left, or right (configurable in Settings / Setup wizard).
+- **Keybinds menu** — bar button opens a menu listing Hyprland binds from `~/.config/hypr/hyprland.lua`; select a bind, press Enter, press a new combo to update it (auto-applies + reloads Hyprland).
 - **Settings** — built-in settings overlay (font, clock on/off, language, theme, wallpaper colors, setup wizard), saved to `~/.config/quickshell/monoshell.json`.
 
 ## Preview
