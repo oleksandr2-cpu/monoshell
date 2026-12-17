@@ -379,6 +379,25 @@ ShellRoot {
             }
             spacing: 6
 
+            Image {
+                width: 22
+                height: 22
+                source: Quickshell.shellDir + "/bar_icon.png"
+                fillMode: Image.PreserveAspectFit
+                smooth: true
+                mipmap: true
+                anchors.verticalCenter: parent.verticalCenter
+
+                MouseArea {
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: launcher.toggle()
+                }
+            }
+
+            Rectangle { width: 1; height: 12; color: theme.border }
+
             Repeater {
                 model: Hyprland.workspaces
 
@@ -677,6 +696,24 @@ ShellRoot {
                 horizontalCenter: parent.horizontalCenter
             }
             spacing: 8
+
+            Image {
+                width: 22
+                height: 22
+                source: Quickshell.shellDir + "/bar_icon.png"
+                fillMode: Image.PreserveAspectFit
+                smooth: true
+                mipmap: true
+
+                MouseArea {
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: launcher.toggle()
+                }
+            }
+
+            Rectangle { width: 12; height: 1; color: theme.border; anchors.horizontalCenter: parent.horizontalCenter }
 
             Repeater {
                 model: Hyprland.workspaces
