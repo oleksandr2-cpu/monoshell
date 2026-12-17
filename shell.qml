@@ -44,6 +44,9 @@ ShellRoot {
             property string wallpaperDir: Quickshell.env("HOME") + "/Pictures/Wallpapers"
             property bool setupCompleted: false
             property string barPosition: "top" // top, bottom, left, right
+            property string kbLauncher: "Super+D"
+            property string kbWallpaper: "Super+W"
+            property string kbLock: "Super+L"
 
             readonly property var themes: ({
                 matteBlack: {
@@ -86,6 +89,7 @@ ShellRoot {
                       wallpaperPath: "Wallpaper folder",
                       barPosition: "Bar position", posTop: "Top", posBottom: "Bottom", posLeft: "Left", posRight: "Right",
                       setupWizard: "Setup wizard", runSetupWizard: "Run setup wizard",
+                      keybinds: "Keybinds", keybindsHint: "Enter to change   Esc close", pressKey: "Press keys...", apply: "Apply",
                       setupTitle: "Welcome to monoshell", setupSubtitle: "Choose your basic settings. You can change them later in Settings.",
                       setupFinish: "Finish", setupNext: "Next", setupBack: "Back",
                       enterPassword: "Enter password", password: "Password", unlocking: "Unlocking...", unlock: "Unlock",
@@ -101,6 +105,7 @@ ShellRoot {
                       wallpaperPath: "Папка шпалер",
                       barPosition: "Позиція панелі", posTop: "Зверху", posBottom: "Знизу", posLeft: "Ліворуч", posRight: "Праворуч",
                       setupWizard: "Майстер налаштування", runSetupWizard: "Запустити майстер",
+                      keybinds: "Клавіші", keybindsHint: "Enter змінити   Esc закрити", pressKey: "Натисніть клавіші...", apply: "Застосувати",
                       setupTitle: "Вітаємо в monoshell", setupSubtitle: "Оберіть базові налаштування. Пізніше їх можна змінити в Налаштуваннях.",
                       setupFinish: "Готово", setupNext: "Далі", setupBack: "Назад",
                       enterPassword: "Введіть пароль", password: "Пароль", unlocking: "Розблокування...", unlock: "Розблокувати",
@@ -116,6 +121,7 @@ ShellRoot {
                       wallpaperPath: "Folder tapet",
                       barPosition: "Pozycja paska", posTop: "Góra", posBottom: "Dół", posLeft: "Lewo", posRight: "Prawo",
                       setupWizard: "Kreator konfiguracji", runSetupWizard: "Uruchom kreator",
+                      keybinds: "Skróty klawiszowe", keybindsHint: "Enter zmień   Esc zamknij", pressKey: "Naciśnij klawisze...", apply: "Zastosuj",
                       setupTitle: "Witamy w monoshell", setupSubtitle: "Wybierz podstawowe ustawienia. Możesz je później zmienić w Ustawieniach.",
                       setupFinish: "Gotowe", setupNext: "Dalej", setupBack: "Wstecz",
                       enterPassword: "Wpisz hasło", password: "Hasło", unlocking: "Odblokowywanie...", unlock: "Odblokuj",
@@ -212,7 +218,10 @@ ShellRoot {
                     adaptToWallpaperColors: adaptToWallpaperColors,
                     wallpaperDir: wallpaperDir,
                     setupCompleted: setupCompleted,
-                    barPosition: barPosition
+                    barPosition: barPosition,
+                    kbLauncher: kbLauncher,
+                    kbWallpaper: kbWallpaper,
+                    kbLock: kbLock
                 }, null, 2));
             }
 
@@ -229,6 +238,9 @@ ShellRoot {
                     if (typeof o.wallpaperDir === "string" && o.wallpaperDir.length > 0) wallpaperDir = o.wallpaperDir;
                     if (typeof o.setupCompleted === "boolean") setupCompleted = o.setupCompleted;
                     if (typeof o.barPosition === "string" && ["top","bottom","left","right"].indexOf(o.barPosition) !== -1) barPosition = o.barPosition;
+                    if (typeof o.kbLauncher === "string" && o.kbLauncher.length > 0) kbLauncher = o.kbLauncher;
+                    if (typeof o.kbWallpaper === "string" && o.kbWallpaper.length > 0) kbWallpaper = o.kbWallpaper;
+                    if (typeof o.kbLock === "string" && o.kbLock.length > 0) kbLock = o.kbLock;
                     else if (hasKnown) setupCompleted = true; // existing users
                     loadedExisting = hasKnown || o.setupCompleted === true;
                 } catch (e) {
@@ -563,6 +575,29 @@ ShellRoot {
                 }
             }
 
+            // keybinds
+            Rectangle {
+                width: 22
+                height: 20
+                radius: 4
+                color: "#000000"
+
+                Text {
+                    anchors.centerIn: parent
+                    text: "⌨"
+                    color: theme.dim
+                    font.family: theme.font
+                    font.pixelSize: 11
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: keybindsMenu.toggle()
+                }
+            }
+
             // settings
             Rectangle {
                 width: 22
@@ -695,6 +730,11 @@ ShellRoot {
                 width: 22; height: 20; radius: 4; color: "transparent"
                 Text { anchors.centerIn: parent; text: "\uF03E"; color: theme.dim; font.family: theme.font; font.pixelSize: 11 }
                 MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: wallpaperSwitcher.toggle() }
+            }
+            Rectangle {
+                width: 22; height: 20; radius: 4; color: "transparent"
+                Text { anchors.centerIn: parent; text: "⌨"; color: theme.dim; font.family: theme.font; font.pixelSize: 11 }
+                MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: keybindsMenu.toggle() }
             }
             Rectangle {
                 width: 22; height: 20; radius: 4; color: "transparent"
@@ -993,6 +1033,271 @@ ShellRoot {
 
                 Text {
                     text: config.t.close + ": Esc   ←/→ change"
+                    color: theme.dim
+                    font.family: config.fontFamily
+                    font.pixelSize: 11
+                    topPadding: 10
+                }
+            }
+        }
+    }
+
+    PanelWindow {
+        id: keybindsMenu
+
+        property bool shown: false
+        property int currentIndex: 0
+        property bool capturing: false
+        property string captureText: ""
+
+        visible: shown
+        color: "transparent"
+        exclusiveZone: 0
+        anchors { top: true; bottom: true; left: true; right: true }
+
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+        WlrLayershell.namespace: "quickshell-keybinds"
+
+        function showMenu() { shown = true; currentIndex = 0; capturing = false; captureText = ""; kbTimer.restart(); }
+        function hideMenu() { shown = false; capturing = false; captureText = ""; }
+        function toggle() { if (shown) hideMenu(); else showMenu(); }
+
+        function bindLabel(key) {
+            if (key === "launcher") return "Launcher";
+            if (key === "wallpaper") return "Wallpaper";
+            if (key === "lock") return "Lock";
+            return key;
+        }
+
+        function bindValue(key) {
+            if (key === "launcher") return config.kbLauncher;
+            if (key === "wallpaper") return config.kbWallpaper;
+            if (key === "lock") return config.kbLock;
+            return "";
+        }
+
+        function setBind(key, value) {
+            if (key === "launcher") config.kbLauncher = value;
+            else if (key === "wallpaper") config.kbWallpaper = value;
+            else if (key === "lock") config.kbLock = value;
+            config.save();
+        }
+
+        readonly property var rows: ["launcher", "wallpaper", "lock", "apply"]
+
+        function keyToToken(key) {
+            const map = {
+                32: "Space", 45: "Minus", 61: "Equal", 91: "BracketLeft", 93: "BracketRight",
+                92: "Backslash", 59: "Semicolon", 39: "Apostrophe", 44: "Comma", 46: "Period", 47: "Slash",
+                96: "Grave"
+            };
+            if (map[key]) return map[key];
+            if (key >= 65 && key <= 90) return String.fromCharCode(key); // A-Z
+            if (key >= 48 && key <= 57) return String.fromCharCode(key); // 0-9
+            if (key >= 16777264 && key <= 16777275) return "F" + (key - 16777264 + 1); // F1-F12
+            // Qt.Key names for common keys
+            if (key === Qt.Key_Return || key === Qt.Key_Enter) return "Return";
+            if (key === Qt.Key_Escape) return "Escape";
+            if (key === Qt.Key_Tab) return "Tab";
+            if (key === Qt.Key_Backspace) return "BackSpace";
+            if (key === Qt.Key_Left) return "Left";
+            if (key === Qt.Key_Right) return "Right";
+            if (key === Qt.Key_Up) return "Up";
+            if (key === Qt.Key_Down) return "Down";
+            return "";
+        }
+
+        function eventToBindString(event) {
+            const token = keyToToken(event.key);
+            if (token === "") return "";
+            const parts = [];
+            if (event.modifiers & Qt.ControlModifier) parts.push("Ctrl");
+            if (event.modifiers & Qt.AltModifier) parts.push("Alt");
+            if (event.modifiers & Qt.ShiftModifier) parts.push("Shift");
+            if (event.modifiers & Qt.MetaModifier) parts.push("Super");
+            parts.push(token);
+            return parts.join("+");
+        }
+
+        function hyprBindLine(name, bindStr, command) {
+            // Convert "Super+D" / "Super+Shift+D" to hl.bind(mainMod .. " + ...", ...)
+            const parts = bindStr.split("+").map(s => s.trim()).filter(s => s.length > 0);
+            let hasSuper = false;
+            const rest = [];
+            for (let i = 0; i < parts.length; i++) {
+                const p = parts[i];
+                if (p.toLowerCase() === "super" || p.toLowerCase() === "mod" || p.toLowerCase() === "mainmod") hasSuper = true;
+                else rest.push(p.toUpperCase() === p ? p : p.toUpperCase().charAt(0) + p.slice(1));
+            }
+            // normalize common names
+            const norm = rest.map(x => {
+                const l = x.toLowerCase();
+                if (l === "ctrl" || l === "control") return "CTRL";
+                if (l === "alt") return "ALT";
+                if (l === "shift") return "SHIFT";
+                if (l === "return" || l === "enter") return "Return";
+                if (l === "space") return "Space";
+                if (l.length === 1) return l.toUpperCase();
+                return x;
+            });
+            if (hasSuper) {
+                if (norm.length === 0) norm.push("D");
+                const keyExpr = 'mainMod .. " + ' + norm.join(" + ") + '"';
+                return 'hl.bind(' + keyExpr + ', hl.dsp.exec_cmd("' + command + '"))';
+            } else {
+                // no super: use literal
+                const combo = norm.join(" + ");
+                return 'hl.bind("' + combo + '", hl.dsp.exec_cmd("' + command + '"))';
+            }
+        }
+
+        function applyToHyprland() {
+            const launcherLine = hyprBindLine("launcher", config.kbLauncher, "qs ipc call launcher toggle");
+            const wallpaperLine = hyprBindLine("wallpaper", config.kbWallpaper, "qs ipc call wallpaper toggle");
+            const lockLine = hyprBindLine("lock", config.kbLock, "qs ipc call lock lock");
+            const py = "import os\n"
+                + "path=os.path.expanduser('~/.config/hypr/hyprland.lua')\n"
+                + "if not os.path.exists(path):\n"
+                + "    raise SystemExit(0)\n"
+                + "lines=open(path).read().splitlines()\n"
+                + "repls={\n"
+                + "  'qs ipc call launcher toggle': " + JSON.stringify(launcherLine) + ",\n"
+                + "  'qs ipc call wallpaper toggle': " + JSON.stringify(wallpaperLine) + ",\n"
+                + "  'qs ipc call lock lock': " + JSON.stringify(lockLine) + ",\n"
+                + "}\n"
+                + "seen={k:False for k in repls}\n"
+                + "out=[]\n"
+                + "for line in lines:\n"
+                + "    matched=False\n"
+                + "    for k,v in repls.items():\n"
+                + "        if k in line:\n"
+                + "            if not seen[k]:\n"
+                + "                out.append(v); seen[k]=True\n"
+                + "            matched=True\n"
+                + "            break\n"
+                + "    if not matched:\n"
+                + "        out.append(line)\n"
+                + "for k,v in repls.items():\n"
+                + "    if not seen[k]:\n"
+                + "        out.append('')\n"
+                + "        out.append(v)\n"
+                + "open(path,'w').write('\\n'.join(out).rstrip()+'\\n')\n";
+            Quickshell.execDetached(["sh", "-c", "python3 -c " + JSON.stringify(py) + " && hyprctl reload >/dev/null 2>&1 || true"]);
+        }
+
+        Timer { id: kbTimer; interval: 50; onTriggered: kbBox.forceActiveFocus() }
+        MouseArea { anchors.fill: parent; onClicked: { if (!keybindsMenu.capturing) keybindsMenu.hideMenu(); } }
+
+        Rectangle {
+            id: kbBox
+            anchors.centerIn: parent
+            width: 520
+            height: kbCol.implicitHeight + 48
+            color: theme.panelBg
+            border.width: 1
+            border.color: theme.borderStrong
+            focus: keybindsMenu.shown
+
+            Keys.onPressed: (event) => {
+                if (keybindsMenu.capturing) {
+                    if (event.key === Qt.Key_Escape) {
+                        keybindsMenu.capturing = false;
+                        keybindsMenu.captureText = "";
+                        event.accepted = true;
+                        return;
+                    }
+                    // ignore bare modifier presses
+                    if (event.key === Qt.Key_Control || event.key === Qt.Key_Alt || event.key === Qt.Key_Shift || event.key === Qt.Key_Meta || event.key === Qt.Key_Super_L || event.key === Qt.Key_Super_R) {
+                        event.accepted = true;
+                        return;
+                    }
+                    const bind = keybindsMenu.eventToBindString(event);
+                    if (bind !== "") {
+                        const row = keybindsMenu.rows[keybindsMenu.currentIndex];
+                        if (row === "launcher" || row === "wallpaper" || row === "lock") {
+                            keybindsMenu.setBind(row, bind);
+                        }
+                        keybindsMenu.capturing = false;
+                        keybindsMenu.captureText = "";
+                    }
+                    event.accepted = true;
+                    return;
+                }
+
+                if (event.key === Qt.Key_Escape) { keybindsMenu.hideMenu(); event.accepted = true; }
+                else if (event.key === Qt.Key_Down || event.key === Qt.Key_J) { keybindsMenu.currentIndex = Math.min(keybindsMenu.currentIndex + 1, keybindsMenu.rows.length - 1); event.accepted = true; }
+                else if (event.key === Qt.Key_Up || event.key === Qt.Key_K) { keybindsMenu.currentIndex = Math.max(keybindsMenu.currentIndex - 1, 0); event.accepted = true; }
+                else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                    const row = keybindsMenu.rows[keybindsMenu.currentIndex];
+                    if (row === "apply") keybindsMenu.applyToHyprland();
+                    else { keybindsMenu.capturing = true; keybindsMenu.captureText = config.t.pressKey; }
+                    event.accepted = true;
+                }
+            }
+
+            MouseArea { anchors.fill: parent }
+
+            Column {
+                id: kbCol
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 24 }
+                spacing: 8
+
+                Text {
+                    text: config.t.keybinds
+                    color: theme.fg
+                    font.family: config.fontFamily
+                    font.pixelSize: 20
+                    bottomPadding: 10
+                }
+
+                Repeater {
+                    model: keybindsMenu.rows
+
+                    delegate: Rectangle {
+                        required property var modelData
+                        required property int index
+                        width: kbCol.width
+                        height: 40
+                        color: keybindsMenu.currentIndex === index ? theme.sel : "transparent"
+                        border.width: keybindsMenu.currentIndex === index ? 1 : 0
+                        border.color: theme.border
+
+                        Text {
+                            anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter }
+                            text: modelData === "apply" ? config.t.apply : keybindsMenu.bindLabel(modelData)
+                            color: keybindsMenu.currentIndex === index ? theme.fg : theme.text
+                            font.family: config.fontFamily
+                            font.pixelSize: 15
+                        }
+
+                        Text {
+                            anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                            text: {
+                                if (modelData === "apply") return "Hyprland";
+                                if (keybindsMenu.capturing && keybindsMenu.currentIndex === index) return config.t.pressKey;
+                                return keybindsMenu.bindValue(modelData);
+                            }
+                            color: keybindsMenu.currentIndex === index ? theme.fg : theme.dim
+                            font.family: config.fontFamily
+                            font.pixelSize: 14
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            onEntered: keybindsMenu.currentIndex = index
+                            onClicked: {
+                                keybindsMenu.currentIndex = index;
+                                if (modelData === "apply") keybindsMenu.applyToHyprland();
+                                else { keybindsMenu.capturing = true; keybindsMenu.captureText = config.t.pressKey; kbBox.forceActiveFocus(); }
+                            }
+                        }
+                    }
+                }
+
+                Text {
+                    text: config.t.keybindsHint
                     color: theme.dim
                     font.family: config.fontFamily
                     font.pixelSize: 11
