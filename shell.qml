@@ -379,25 +379,6 @@ ShellRoot {
             }
             spacing: 6
 
-            Image {
-                width: 22
-                height: 22
-                source: Quickshell.shellDir + "/bar_icon.png"
-                fillMode: Image.PreserveAspectFit
-                smooth: true
-                mipmap: true
-                anchors.verticalCenter: parent.verticalCenter
-
-                MouseArea {
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: launcher.toggle()
-                }
-            }
-
-            Rectangle { width: 1; height: 12; color: theme.border }
-
             Repeater {
                 model: Hyprland.workspaces
 
@@ -596,17 +577,19 @@ ShellRoot {
 
             // keybinds
             Rectangle {
-                width: 22
-                height: 20
+                width: 24
+                height: 22
                 radius: 4
                 color: "#000000"
 
-                Text {
+                Image {
                     anchors.centerIn: parent
-                    text: "⌨"
-                    color: theme.dim
-                    font.family: theme.font
-                    font.pixelSize: 11
+                    width: 15
+                    height: 15
+                    source: Quickshell.shellDir + "/bar_icon.png"
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true
+                    mipmap: true
                 }
 
                 MouseArea {
@@ -697,24 +680,6 @@ ShellRoot {
             }
             spacing: 8
 
-            Image {
-                width: 22
-                height: 22
-                source: Quickshell.shellDir + "/bar_icon.png"
-                fillMode: Image.PreserveAspectFit
-                smooth: true
-                mipmap: true
-
-                MouseArea {
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: launcher.toggle()
-                }
-            }
-
-            Rectangle { width: 12; height: 1; color: theme.border; anchors.horizontalCenter: parent.horizontalCenter }
-
             Repeater {
                 model: Hyprland.workspaces
                 delegate: Rectangle {
@@ -769,8 +734,8 @@ ShellRoot {
                 MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: wallpaperSwitcher.toggle() }
             }
             Rectangle {
-                width: 22; height: 20; radius: 4; color: "transparent"
-                Text { anchors.centerIn: parent; text: "⌨"; color: theme.dim; font.family: theme.font; font.pixelSize: 11 }
+                width: 24; height: 22; radius: 4; color: "transparent"
+                Image { anchors.centerIn: parent; width: 15; height: 15; source: Quickshell.shellDir + "/bar_icon.png"; fillMode: Image.PreserveAspectFit; smooth: true; mipmap: true }
                 MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: keybindsMenu.toggle() }
             }
             Rectangle {
