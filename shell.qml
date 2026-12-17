@@ -938,6 +938,7 @@ ShellRoot {
             i = (i + dir + positionOptions.length) % positionOptions.length;
             config.barPosition = positionOptions[i];
             config.save();
+            Quickshell.execDetached(["sh", "-c", "nohup sh -c 'sleep 0.4; pkill -x qs; sleep 0.2; exec qs -n' >/tmp/opencode/quickshell-restart.log 2>&1 &"]);
         }
 
         function activateRow() {
@@ -1292,7 +1293,7 @@ ShellRoot {
                 if (config.adaptToWallpaperColors) config.extractWallpaperPalette();
             }
         }
-        function finish() { close(true); }
+        function finish() { close(true); Quickshell.execDetached(["sh", "-c", "nohup sh -c 'sleep 0.4; pkill -x qs; sleep 0.2; exec qs -n' >/tmp/opencode/quickshell-restart.log 2>&1 &"]); }
 
         function cycleLocale(dir) {
             const opts = ["en", "uk", "pl"];
@@ -1315,6 +1316,7 @@ ShellRoot {
             if (i < 0) i = 0;
             i = (i + dir + positionOptions.length) % positionOptions.length;
             config.barPosition = positionOptions[i];
+            config.save();
         }
         function activateRow() {
             if (currentIndex === 0) cycleLocale(1);
