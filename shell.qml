@@ -48,9 +48,9 @@ ShellRoot {
             readonly property var themes: ({
                 matteBlack: {
                     name: "Matte Black",
-                    bg: "#0b0b0b", panelBg: "#000000", panelBgAlpha: "#0c0c0cf2",
+                    bg: "#000000", panelBg: "#000000", panelBgAlpha: "#000000f2",
                     fg: "#f2f2f2", text: "#c9c9c9", dim: "#9a9a9a", faint: "#4d4d4d",
-                    hover: "#1d1d1d", sel: "#2a2a2a", border: "#262626", borderStrong: "#ffffff"
+                    hover: "#1a1a1a", sel: "#262626", border: "#262626", borderStrong: "#ffffff"
                 },
                 gruvboxDark: {
                     name: "Gruvbox Dark",
@@ -381,7 +381,7 @@ ShellRoot {
                     radius: 4
                     color: modelData.focused ? theme.fg
                         : (wsMouse.containsMouse ? theme.hover
-                        : (modelData.toplevels.length > 0 ? "#161616" : "transparent"))
+                        : (modelData.toplevels.length > 0 ? theme.hover : "transparent"))
                     border.width: modelData.urgent ? 1 : 0
                     border.color: theme.fg
 
@@ -654,7 +654,7 @@ ShellRoot {
                     radius: 4
                     color: modelData.focused ? theme.fg
                         : (vwsMouse.containsMouse ? theme.hover
-                        : (modelData.toplevels.length > 0 ? "#161616" : "transparent"))
+                        : (modelData.toplevels.length > 0 ? theme.hover : "transparent"))
                     border.width: modelData.urgent ? 1 : 0
                     border.color: theme.fg
                     Text {
