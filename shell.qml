@@ -31,7 +31,13 @@ ShellRoot {
         implicitHeight: bar.vertical ? 0 : 30
         implicitWidth: bar.vertical ? 40 : 0
         exclusiveZone: bar.vertical ? 40 : 30
-        color: theme.bg
+        color: config.palette.bg
+
+        Rectangle {
+            anchors.fill: parent
+            color: config.palette.bg
+            z: -1
+        }
 
         QtObject {
             id: config
