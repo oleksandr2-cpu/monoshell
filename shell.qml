@@ -16,7 +16,7 @@ ShellRoot {
         id: bar
 
         readonly property bool vertical: config.barPosition === "left" || config.barPosition === "right"
-        readonly property bool bottom: config.barPosition === "bottom"
+        readonly property bool isBottom: config.barPosition === "bottom"
 
         // Required for Pipewire to report live volume changes.
         PwObjectTracker {
@@ -361,8 +361,8 @@ ShellRoot {
             anchors {
                 left: bar.vertical ? (config.barPosition === "right" ? parent.left : undefined) : parent.left
                 right: bar.vertical ? (config.barPosition === "left" ? parent.right : undefined) : parent.right
-                top: bar.vertical ? parent.top : (bar.bottom ? parent.top : undefined)
-                bottom: bar.vertical ? parent.bottom : (bar.bottom ? undefined : parent.bottom)
+                top: bar.vertical ? parent.top : (bar.isBottom ? parent.top : undefined)
+                bottom: bar.vertical ? parent.bottom : (bar.isBottom ? undefined : parent.bottom)
             }
             width: bar.vertical ? 1 : 0
             height: bar.vertical ? 0 : 1
