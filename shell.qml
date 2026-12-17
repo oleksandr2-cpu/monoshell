@@ -584,8 +584,8 @@ ShellRoot {
 
                 Image {
                     anchors.centerIn: parent
-                    width: 15
-                    height: 15
+                    width: 18
+                    height: 14
                     source: Quickshell.shellDir + "/bar_icon.png"
                     fillMode: Image.PreserveAspectFit
                     smooth: true
@@ -735,7 +735,7 @@ ShellRoot {
             }
             Rectangle {
                 width: 24; height: 22; radius: 4; color: "transparent"
-                Image { anchors.centerIn: parent; width: 15; height: 15; source: Quickshell.shellDir + "/bar_icon.png"; fillMode: Image.PreserveAspectFit; smooth: true; mipmap: true }
+                Image { anchors.centerIn: parent; width: 18; height: 14; source: Quickshell.shellDir + "/bar_icon.png"; fillMode: Image.PreserveAspectFit; smooth: true; mipmap: true }
                 MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: keybindsMenu.toggle() }
             }
             Rectangle {
@@ -1052,6 +1052,8 @@ ShellRoot {
         property bool capturing: false
         property var bindModel: []
 
+        onCurrentIndexChanged: kbFlick.ensureVisible(currentIndex)
+
         visible: shown
         color: "transparent"
         exclusiveZone: 0
@@ -1189,11 +1191,21 @@ ShellRoot {
                 }
 
                 Flickable {
+                    id: kbFlick
                     width: parent.width
                     height: kbBox.height - 130
                     clip: true
                     contentWidth: width
                     contentHeight: kbList.implicitHeight
+
+                    function ensureVisible(idx) {
+                        const itemH = 36; // 34 height + 2 spacing
+                        const top = idx * itemH;
+                        const bottom = top + itemH;
+                        const maxY = Math.max(0, contentHeight - height);
+                        if (top < contentY) contentY = Math.max(0, top);
+                        else if (bottom > contentY + height) contentY = Math.min(maxY, bottom - height);
+                    }
 
                     Column {
                         id: kbList
