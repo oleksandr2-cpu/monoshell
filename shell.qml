@@ -10,6 +10,7 @@ import Quickshell.Io
 import Quickshell.Services.Pipewire
 import Quickshell.Services.SystemTray
 import Quickshell.Services.UPower
+import Quickshell.Widgets
 
 ShellRoot {
     PanelWindow {
@@ -559,12 +560,8 @@ ShellRoot {
                         required property var modelData
                         readonly property bool isActive: modelData.activated
                         readonly property string appClass: String(modelData.class || modelData.initialClass || modelData.title || "")
-                        readonly property string iconSource: {
-                            if (appClass === "") return "";
-                            const p = Quickshell.iconPath(appClass, true);
-                            if (p && p !== "") return p;
-                            return Quickshell.iconPath(appClass.toLowerCase(), true);
-                        }
+                        readonly property var de: (typeof DesktopEntries !== "undefined" && DesktopEntries.heuristicLookup) ? DesktopEntries.heuristicLookup(appClass) : null
+                        readonly property string iconName: (de && de.icon) ? de.icon : appClass
                         width: 20
                         height: 20
                         radius: 4
@@ -572,23 +569,17 @@ ShellRoot {
                         border.width: isActive ? 1 : 0
                         border.color: theme.dim
 
-                        Image {
+                        IconImage {
                             id: winIcon
                             anchors.centerIn: parent
-                            width: 14
-                            height: 14
-                            source: winItem.iconSource
-                            sourceSize.width: 14
-                            sourceSize.height: 14
-                            fillMode: Image.PreserveAspectFit
-                            smooth: true
-                            mipmap: true
-                            visible: status === Image.Ready
+                            implicitSize: 16
+                            source: winItem.iconName !== "" ? Quickshell.iconPath(winItem.iconName, "application-x-executable") : ""
+                            visible: source !== ""
                         }
 
                         Text {
                             anchors.centerIn: parent
-                            visible: winIcon.status !== Image.Ready
+                            visible: winItem.iconName === ""
                             text: {
                                 const c = String(winItem.modelData.class || winItem.modelData.title || "?");
                                 return c.length > 0 ? c.charAt(0).toUpperCase() : "?";
