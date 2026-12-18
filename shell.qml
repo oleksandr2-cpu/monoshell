@@ -558,15 +558,37 @@ ShellRoot {
                         id: winItem
                         required property var modelData
                         readonly property bool isActive: modelData.activated
-                        width: 18
-                        height: 18
+                        readonly property string appClass: String(modelData.class || modelData.initialClass || modelData.title || "")
+                        readonly property string iconSource: {
+                            if (appClass === "") return "";
+                            const p = Quickshell.iconPath(appClass, true);
+                            if (p && p !== "") return p;
+                            return Quickshell.iconPath(appClass.toLowerCase(), true);
+                        }
+                        width: 20
+                        height: 20
                         radius: 4
                         color: isActive ? theme.sel : (winMouse.containsMouse ? theme.hover : "transparent")
                         border.width: isActive ? 1 : 0
                         border.color: theme.dim
 
+                        Image {
+                            id: winIcon
+                            anchors.centerIn: parent
+                            width: 14
+                            height: 14
+                            source: winItem.iconSource
+                            sourceSize.width: 14
+                            sourceSize.height: 14
+                            fillMode: Image.PreserveAspectFit
+                            smooth: true
+                            mipmap: true
+                            visible: status === Image.Ready
+                        }
+
                         Text {
                             anchors.centerIn: parent
+                            visible: winIcon.status !== Image.Ready
                             text: {
                                 const c = String(winItem.modelData.class || winItem.modelData.title || "?");
                                 return c.length > 0 ? c.charAt(0).toUpperCase() : "?";
