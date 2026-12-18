@@ -547,6 +547,49 @@ ShellRoot {
                 }
             }
 
+            // open windows
+            Row {
+                spacing: 4
+
+                Repeater {
+                    model: Hyprland.toplevels.values
+
+                    delegate: Rectangle {
+                        id: winItem
+                        required property var modelData
+                        readonly property bool isActive: modelData.activated
+                        width: 18
+                        height: 18
+                        radius: 4
+                        color: isActive ? theme.sel : (winMouse.containsMouse ? theme.hover : "transparent")
+                        border.width: isActive ? 1 : 0
+                        border.color: theme.dim
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: {
+                                const c = String(winItem.modelData.class || winItem.modelData.title || "?");
+                                return c.length > 0 ? c.charAt(0).toUpperCase() : "?";
+                            }
+                            color: isActive ? theme.fg : theme.dim
+                            font.family: theme.font
+                            font.pixelSize: 9
+                            font.weight: Font.Medium
+                        }
+
+                        MouseArea {
+                            id: winMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: winItem.modelData.activate()
+                        }
+                    }
+                }
+            }
+
+            Rectangle { visible: Hyprland.toplevels.values.length > 0; width: visible ? 1 : 0; height: 12; color: theme.border }
+
             // system tray
             Row {
                 spacing: 6
