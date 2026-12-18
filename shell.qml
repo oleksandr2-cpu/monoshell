@@ -10,7 +10,6 @@ import Quickshell.Io
 import Quickshell.Services.Pipewire
 import Quickshell.Services.SystemTray
 import Quickshell.Services.UPower
-import Quickshell.Widgets
 
 ShellRoot {
     PanelWindow {
@@ -547,81 +546,6 @@ ShellRoot {
                     font.pixelSize: 11
                 }
             }
-
-            // open windows
-            Row {
-                spacing: 4
-
-                Repeater {
-                    model: Hyprland.toplevels.values
-
-                    delegate: Rectangle {
-                        id: winItem
-                        required property var modelData
-                        readonly property bool isActive: modelData.activated
-                        readonly property string appClass: String(modelData.class || modelData.initialClass || modelData.title || "")
-                        readonly property var de: {
-                            try { return DesktopEntries.heuristicLookup(appClass); } catch (e) { return null; }
-                        }
-                        readonly property string resolvedIcon: {
-                            if (de && de.icon) return de.icon;
-                            return appClass;
-                        }
-                        readonly property string iconSource: {
-                            const name = resolvedIcon;
-                            if (!name || name === "") return "";
-                            try {
-                                const p = Quickshell.iconPath(name, true);
-                                if (p && typeof p === "string" && p.indexOf("image-missing") === -1) return p;
-                            } catch (e) {}
-                            return "";
-                        }
-                        width: 20
-                        height: 20
-                        radius: 4
-                        color: isActive ? theme.sel : (winMouse.containsMouse ? theme.hover : "transparent")
-                        border.width: isActive ? 1 : 0
-                        border.color: theme.dim
-
-                        Image {
-                            id: winIcon
-                            anchors.centerIn: parent
-                            width: 14
-                            height: 14
-                            source: winItem.iconSource
-                            sourceSize.width: 14
-                            sourceSize.height: 14
-                            fillMode: Image.PreserveAspectFit
-                            smooth: true
-                            asynchronous: true
-                            visible: status === Image.Ready
-                        }
-
-                        Text {
-                            anchors.centerIn: parent
-                            visible: winIcon.status !== Image.Ready
-                            text: {
-                                const c = String(winItem.appClass || "?");
-                                return c.length > 0 ? c.charAt(0).toUpperCase() : "?";
-                            }
-                            color: isActive ? theme.fg : theme.dim
-                            font.family: theme.font
-                            font.pixelSize: 9
-                            font.weight: Font.Medium
-                        }
-
-                        MouseArea {
-                            id: winMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: winItem.modelData.activate()
-                        }
-                    }
-                }
-            }
-
-            Rectangle { visible: Hyprland.toplevels.values.length > 0; width: visible ? 1 : 0; height: 12; color: theme.border }
 
             // system tray
             Row {
