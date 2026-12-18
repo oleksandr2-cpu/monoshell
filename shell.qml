@@ -449,6 +449,13 @@ ShellRoot {
             font.family: theme.font
             font.pixelSize: 12
             font.weight: Font.Medium
+
+            MouseArea {
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: calendarMenu.toggle()
+            }
         }
 
         // ---------- right: volume, battery, tray, power ----------
@@ -578,6 +585,29 @@ ShellRoot {
                             }
                         }
                     }
+                }
+            }
+
+            // calendar
+            Rectangle {
+                width: 22
+                height: 20
+                radius: 4
+                color: "#000000"
+
+                Text {
+                    anchors.centerIn: parent
+                    text: ""
+                    color: theme.dim
+                    font.family: theme.font
+                    font.pixelSize: 11
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: calendarMenu.toggle()
                 }
             }
 
@@ -723,6 +753,13 @@ ShellRoot {
             font.pixelSize: 11
             font.weight: Font.Medium
             horizontalAlignment: Text.AlignHCenter
+
+            MouseArea {
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: calendarMenu.toggle()
+            }
         }
 
         Column {
@@ -738,6 +775,11 @@ ShellRoot {
                 width: 22; height: 20; radius: 4; color: "transparent"
                 Text { anchors.centerIn: parent; text: "\uF03E"; color: theme.dim; font.family: theme.font; font.pixelSize: 11 }
                 MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: wallpaperSwitcher.toggle() }
+            }
+            Rectangle {
+                width: 22; height: 20; radius: 4; color: "transparent"
+                Text { anchors.centerIn: parent; text: ""; color: theme.dim; font.family: theme.font; font.pixelSize: 11 }
+                MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: calendarMenu.toggle() }
             }
             Rectangle {
                 width: 24; height: 22; radius: 4; color: "transparent"
@@ -1497,6 +1539,153 @@ ShellRoot {
                     font.family: config.fontFamily
                     font.pixelSize: 11
                     topPadding: 8
+                }
+            }
+        }
+    }
+
+    PanelWindow {
+        id: calendarMenu
+
+        property bool shown: false
+        property date viewDate: new Date()
+
+        visible: shown
+        color: "transparent"
+        exclusiveZone: 0
+        anchors { top: true; bottom: true; left: true; right: true }
+
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+        WlrLayershell.namespace: "quickshell-calendar"
+
+        function showMenu() { viewDate = new Date(); shown = true; calTimer.restart(); }
+        function hideMenu() { shown = false; }
+        function toggle() { if (shown) hideMenu(); else showMenu(); }
+
+        function monthName(d) {
+            return Qt.formatDateTime(d, "MMMM yyyy");
+        }
+        function daysInMonth(year, month) { return new Date(year, month + 1, 0).getDate(); }
+        function firstDayOffset(year, month) { // Monday=0
+            const d = new Date(year, month, 1).getDay(); // Sun=0
+            return (d + 6) % 7;
+        }
+        function prevMonth() { const d = new Date(viewDate); d.setMonth(d.getMonth() - 1); viewDate = d; }
+        function nextMonth() { const d = new Date(viewDate); d.setMonth(d.getMonth() + 1); viewDate = d; }
+
+        Timer { id: calTimer; interval: 50; onTriggered: calBox.forceActiveFocus() }
+        MouseArea { anchors.fill: parent; onClicked: calendarMenu.hideMenu() }
+
+        Rectangle {
+            id: calBox
+            anchors.centerIn: parent
+            width: 340
+            height: calCol.implicitHeight + 40
+            color: theme.panelBg
+            border.width: 1
+            border.color: theme.borderStrong
+            focus: calendarMenu.shown
+
+            Keys.onPressed: (event) => {
+                if (event.key === Qt.Key_Escape) { calendarMenu.hideMenu(); event.accepted = true; }
+                else if (event.key === Qt.Key_Left || event.key === Qt.Key_H) { calendarMenu.prevMonth(); event.accepted = true; }
+                else if (event.key === Qt.Key_Right || event.key === Qt.Key_L) { calendarMenu.nextMonth(); event.accepted = true; }
+            }
+
+            MouseArea { anchors.fill: parent }
+
+            Column {
+                id: calCol
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 20 }
+                spacing: 10
+
+                Row {
+                    width: parent.width
+                    spacing: 8
+
+                    Rectangle {
+                        width: 28; height: 28; radius: 4; color: prevMouse.containsMouse ? theme.hover : "transparent"
+                        Text { anchors.centerIn: parent; text: "<"; color: theme.fg; font.family: config.fontFamily; font.pixelSize: 14 }
+                        MouseArea { id: prevMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: calendarMenu.prevMonth() }
+                    }
+
+                    Text {
+                        width: parent.width - 72
+                        horizontalAlignment: Text.AlignHCenter
+                        text: calendarMenu.monthName(calendarMenu.viewDate)
+                        color: theme.fg
+                        font.family: config.fontFamily
+                        font.pixelSize: 16
+                        font.weight: Font.Medium
+                    }
+
+                    Rectangle {
+                        width: 28; height: 28; radius: 4; color: nextMouse.containsMouse ? theme.hover : "transparent"
+                        Text { anchors.centerIn: parent; text: ">"; color: theme.fg; font.family: config.fontFamily; font.pixelSize: 14 }
+                        MouseArea { id: nextMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: calendarMenu.nextMonth() }
+                    }
+                }
+
+                Grid {
+                    width: parent.width
+                    columns: 7
+                    rowSpacing: 4
+                    columnSpacing: 4
+
+                    Repeater {
+                        model: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
+                        delegate: Item {
+                            width: 38; height: 24
+                            Text { anchors.centerIn: parent; text: modelData; color: theme.dim; font.family: config.fontFamily; font.pixelSize: 11 }
+                        }
+                    }
+
+                    Repeater {
+                        model: {
+                            const y = calendarMenu.viewDate.getFullYear();
+                            const m = calendarMenu.viewDate.getMonth();
+                            const dim = calendarMenu.daysInMonth(y, m);
+                            const off = calendarMenu.firstDayOffset(y, m);
+                            const cells = [];
+                            for (let i = 0; i < off; i++) cells.push({ day: 0, today: false });
+                            const today = new Date();
+                            for (let d = 1; d <= dim; d++) {
+                                cells.push({ day: d, today: today.getFullYear() === y && today.getMonth() === m && today.getDate() === d });
+                            }
+                            while (cells.length % 7 !== 0) cells.push({ day: 0, today: false });
+                            return cells;
+                        }
+
+                        delegate: Rectangle {
+                            required property var modelData
+                            width: 38
+                            height: 30
+                            radius: 4
+                            color: modelData.today ? theme.fg : "transparent"
+                            border.width: (!modelData.today && modelData.day > 0) ? 0 : 0
+                            border.color: theme.border
+
+                            Text {
+                                anchors.centerIn: parent
+                                visible: modelData.day > 0
+                                text: modelData.day > 0 ? modelData.day : ""
+                                color: modelData.today ? theme.bg : theme.text
+                                font.family: config.fontFamily
+                                font.pixelSize: 12
+                                font.weight: modelData.today ? Font.DemiBold : Font.Normal
+                            }
+                        }
+                    }
+                }
+
+                Text {
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    text: Qt.formatDateTime(new Date(), "ddd, dd MMM yyyy")
+                    color: theme.dim
+                    font.family: config.fontFamily
+                    font.pixelSize: 11
                 }
             }
         }
