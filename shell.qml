@@ -560,8 +560,14 @@ ShellRoot {
                         required property var modelData
                         readonly property bool isActive: modelData.activated
                         readonly property string appClass: String(modelData.class || modelData.initialClass || modelData.title || "")
-                        readonly property var de: (typeof DesktopEntries !== "undefined" && DesktopEntries.heuristicLookup) ? DesktopEntries.heuristicLookup(appClass) : null
-                        readonly property string iconName: (de && de.icon) ? de.icon : appClass
+                        readonly property string iconSource: {
+                            if (appClass === "") return "";
+                            const p1 = Quickshell.iconPath(appClass);
+                            if (p1) return p1;
+                            const p2 = Quickshell.iconPath(appClass.toLowerCase());
+                            if (p2) return p2;
+                            return "";
+                        }
                         width: 20
                         height: 20
                         radius: 4
@@ -569,19 +575,25 @@ ShellRoot {
                         border.width: isActive ? 1 : 0
                         border.color: theme.dim
 
-                        IconImage {
+                        Image {
                             id: winIcon
                             anchors.centerIn: parent
-                            implicitSize: 16
-                            source: winItem.iconName !== "" ? Quickshell.iconPath(winItem.iconName, "application-x-executable") : ""
-                            visible: source !== ""
+                            width: 14
+                            height: 14
+                            source: winItem.iconSource
+                            sourceSize.width: 14
+                            sourceSize.height: 14
+                            fillMode: Image.PreserveAspectFit
+                            smooth: true
+                            asynchronous: true
+                            visible: status === Image.Ready
                         }
 
                         Text {
                             anchors.centerIn: parent
-                            visible: winItem.iconName === ""
+                            visible: winIcon.status !== Image.Ready
                             text: {
-                                const c = String(winItem.modelData.class || winItem.modelData.title || "?");
+                                const c = String(winItem.appClass || "?");
                                 return c.length > 0 ? c.charAt(0).toUpperCase() : "?";
                             }
                             color: isActive ? theme.fg : theme.dim
