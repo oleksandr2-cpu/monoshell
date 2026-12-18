@@ -560,12 +560,20 @@ ShellRoot {
                         required property var modelData
                         readonly property bool isActive: modelData.activated
                         readonly property string appClass: String(modelData.class || modelData.initialClass || modelData.title || "")
+                        readonly property var de: {
+                            try { return DesktopEntries.heuristicLookup(appClass); } catch (e) { return null; }
+                        }
+                        readonly property string resolvedIcon: {
+                            if (de && de.icon) return de.icon;
+                            return appClass;
+                        }
                         readonly property string iconSource: {
-                            if (appClass === "") return "";
-                            const p1 = Quickshell.iconPath(appClass);
-                            if (p1) return p1;
-                            const p2 = Quickshell.iconPath(appClass.toLowerCase());
-                            if (p2) return p2;
+                            const name = resolvedIcon;
+                            if (!name || name === "") return "";
+                            try {
+                                const p = Quickshell.iconPath(name, true);
+                                if (p && typeof p === "string") return p;
+                            } catch (e) {}
                             return "";
                         }
                         width: 20
