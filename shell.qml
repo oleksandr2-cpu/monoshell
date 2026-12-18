@@ -572,7 +572,7 @@ ShellRoot {
                             if (!name || name === "") return "";
                             try {
                                 const p = Quickshell.iconPath(name, true);
-                                if (p && typeof p === "string") return p;
+                                if (p && typeof p === "string" && p.indexOf("image-missing") === -1) return p;
                             } catch (e) {}
                             return "";
                         }
