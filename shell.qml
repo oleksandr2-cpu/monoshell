@@ -2041,6 +2041,8 @@ ShellRoot {
                         required property var modelData
                         readonly property bool isActive: modelData.activated
                         readonly property string appClass: String(modelData.class || modelData.initialClass || modelData.title || "")
+                        readonly property var desktopEntry: DesktopEntries.heuristicLookup(appClass)
+                        readonly property string iconName: (desktopEntry && desktopEntry.icon) ? desktopEntry.icon : appClass
                         width: 40
                         height: 42
 
@@ -2050,13 +2052,17 @@ ShellRoot {
                             color: dockMouse.containsMouse ? config.palette.hover : (isActive ? config.palette.sel : "transparent")
                         }
 
-                        IconImage {
+                        Image {
                             id: dockIcon
                             anchors.horizontalCenter: parent.horizontalCenter
                             anchors.top: parent.top
                             anchors.topMargin: 5
-                            implicitSize: 24
-                            source: Quickshell.iconPath(dockItem.appClass || "", "application-x-executable")
+                            width: 24
+                            height: 24
+                            source: Quickshell.iconPath(dockItem.iconName || "", "application-x-executable")
+                            sourceSize: Qt.size(24, 24)
+                            fillMode: Image.PreserveAspectFit
+                            smooth: true
                         }
 
                         Rectangle {
