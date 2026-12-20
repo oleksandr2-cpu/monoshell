@@ -2107,7 +2107,7 @@ ShellRoot {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: {
+                            onPressed: {
                                 const addr = String(dockItem.modelData.address || "");
                                 if (addr === "") return;
                                 Quickshell.execDetached(["python3", "-c",
