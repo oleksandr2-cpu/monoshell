@@ -2002,6 +2002,134 @@ ShellRoot {
         }
     }
 
+
+    PanelWindow {
+        id: dock
+
+        visible: !sessionLock.locked
+        color: "transparent"
+        exclusiveZone: 0
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        WlrLayershell.namespace: "quickshell-dock"
+
+        anchors {
+            bottom: true
+            left: true
+            right: true
+        }
+        implicitHeight: dockRevealed ? ((config.barPosition === "bottom") ? 92 : 60) : 6
+
+        property bool dockRevealed: dockHover.hovered || dockHideTimer.running
+
+        Timer {
+            id: dockHideTimer
+            interval: 350
+            repeat: false
+        }
+
+        HoverHandler {
+            id: dockHover
+            onHoveredChanged: {
+                if (hovered) dockHideTimer.stop();
+                else dockHideTimer.restart();
+            }
+        }
+
+        Rectangle {
+            id: dockBg
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: dock.dockRevealed ? ((config.barPosition === "bottom") ? 40 : 6) : -20
+            height: 48
+            width: Math.min(parent.width - 40, dockRow.implicitWidth + 24)
+            radius: 14
+            color: config.palette.panelBg
+            border.width: 1
+            border.color: config.palette.border
+            opacity: dock.dockRevealed ? 1 : 0
+            enabled: dock.dockRevealed
+
+            Behavior on opacity { NumberAnimation { duration: 140 } }
+            Behavior on anchors.bottomMargin { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+
+            Row {
+                id: dockRow
+                anchors.centerIn: parent
+                spacing: 8
+
+                Repeater {
+                    model: Hyprland.toplevels.values
+
+                    delegate: Item {
+                        id: dockItem
+                        required property var modelData
+                        readonly property bool isActive: modelData.activated
+                        readonly property string addrKey: String(modelData.address || "").toLowerCase().replace("0x", "")
+                        readonly property string appClass: String(root.windowClassByAddress[addrKey] || "")
+                        readonly property var matchedEntry: {
+                            const cls = appClass.toLowerCase();
+                            if (!cls) return null;
+                            const apps = DesktopEntries.applications.values || [];
+                            for (let i = 0; i < apps.length; i++) {
+                                const a = apps[i];
+                                const id = String(a.id || "").toLowerCase().replace(".desktop", "");
+                                const icon = String(a.icon || "");
+                                if (!icon) continue;
+                                if (id === cls || id.startsWith(cls) || cls.startsWith(id)) return a;
+                            }
+                            try {
+                                const h = DesktopEntries.heuristicLookup(appClass);
+                                if (h && h.icon) return h;
+                            } catch (e) {}
+                            return null;
+                        }
+                        readonly property string iconName: (matchedEntry && matchedEntry.icon) ? matchedEntry.icon : appClass
+
+                        width: 40
+                        height: 42
+
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: 10
+                            color: dockMouse.containsMouse ? config.palette.hover : (isActive ? config.palette.sel : "transparent")
+                        }
+
+                        Image {
+                            id: dockIcon
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.top: parent.top
+                            anchors.topMargin: 5
+                            width: 24
+                            height: 24
+                            source: Quickshell.iconPath(dockItem.iconName || "", "application-x-executable")
+                            sourceSize: Qt.size(24, 24)
+                            fillMode: Image.PreserveAspectFit
+                            smooth: true
+                        }
+
+                        Rectangle {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.bottom: parent.bottom
+                            anchors.bottomMargin: 3
+                            width: isActive ? 14 : 4
+                            height: 4
+                            radius: 2
+                            color: isActive ? config.palette.fg : config.palette.dim
+                            visible: true
+                        }
+
+                        MouseArea {
+                            id: dockMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: Quickshell.execDetached(["python3", Quickshell.shellDir + "/focus_window.py", String(dockItem.modelData.address || "")])
+                        }
+                    }
+                }
+            }
+        }
+    }
     IpcHandler {
         target: "lock"
         function lock(): void { lockController.lock(); }
