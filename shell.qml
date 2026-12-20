@@ -1021,14 +1021,7 @@ ShellRoot {
             config.layoutMode = (config.layoutMode === "scrolling") ? "dwindle" : "scrolling";
             config.save();
             const newLayout = config.layoutMode;
-            const py = "import os,re\n"
-                + "p=os.path.expanduser('~/.config/hypr/hyprland.lua')\n"
-                + "s=open(p).read()\n"
-                + "s2,n=re.subn(r'(layout\\s*=\\s*\")([^\"]+)(\")', r'\\1' + '" + newLayout + "' + r'\\3', s, count=1)\n"
-                + "if n==0:\n"
-                + "    s2,n=re.subn(r'(layout\\s*=\\s*\')([^\']+)(\')', r'\\1' + '" + newLayout + "' + r'\\3', s, count=1)\n"
-                + "open(p,'w').write(s2)\n";
-            Quickshell.execDetached(["sh", "-c", "python3 -c " + JSON.stringify(py) + " && hyprctl keyword general:layout " + newLayout + " && hyprctl reload >/dev/null 2>&1 || true"]);
+            Quickshell.execDetached(["sh", "-c", "sed -i -E '0,/layout[[:space:]]*=[[:space:]]*\"[^\"]*\"/s//layout = \"" + newLayout + "\"/' ~/.config/hypr/hyprland.lua; hyprctl keyword general:layout " + newLayout + "; hyprctl reload >/dev/null 2>&1 || true"]);
         }
 
         function activateRow() {
