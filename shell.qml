@@ -10,6 +10,7 @@ import Quickshell.Io
 import Quickshell.Services.Pipewire
 import Quickshell.Services.SystemTray
 import Quickshell.Services.UPower
+import Quickshell.Widgets
 
 ShellRoot {
     PanelWindow {
@@ -2049,18 +2050,13 @@ ShellRoot {
                             color: dockMouse.containsMouse ? config.palette.hover : (isActive ? config.palette.sel : "transparent")
                         }
 
-                        Image {
+                        IconImage {
                             id: dockIcon
                             anchors.horizontalCenter: parent.horizontalCenter
                             anchors.top: parent.top
                             anchors.topMargin: 5
-                            width: 24
-                            height: 24
+                            implicitSize: 24
                             source: Quickshell.iconPath(dockItem.appClass || "", "application-x-executable")
-                            sourceSize: Qt.size(24, 24)
-                            fillMode: Image.PreserveAspectFit
-                            smooth: true
-                            asynchronous: true
                         }
 
                         Rectangle {
