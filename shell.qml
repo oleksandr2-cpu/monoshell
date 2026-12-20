@@ -1021,7 +1021,8 @@ ShellRoot {
             config.layoutMode = (config.layoutMode === "scrolling") ? "dwindle" : "scrolling";
             config.save();
             const newLayout = config.layoutMode;
-            Quickshell.execDetached(["sh", "-c", "sed -i -E '0,/layout[[:space:]]*=[[:space:]]*\"[^\"]*\"/s//layout = \"" + newLayout + "\"/' ~/.config/hypr/hyprland.lua; hyprctl keyword general:layout " + newLayout + "; hyprctl reload >/dev/null 2>&1 || true"]);
+            Quickshell.execDetached(["python3", "-c", "import os,re,sys; nl=sys.argv[1]; p=os.path.expanduser('~/.config/hypr/hyprland.lua'); s=open(p).read(); open(p,'w').write(re.sub(r'layout\\s*=\\s*\"[^\"]*\"', 'layout = \"'+nl+'\"', s, count=1))", newLayout]);
+            Quickshell.execDetached(["hyprctl", "keyword", "general:layout", newLayout]);
         }
 
         function activateRow() {
