@@ -2042,7 +2042,7 @@ ShellRoot {
             height: 48
             width: Math.min(parent.width - 40, dockRow.implicitWidth + 24)
             radius: 14
-            color: config.palette.panelBgAlpha
+            color: config.palette.panelBg
             border.width: 1
             border.color: config.palette.border
 
