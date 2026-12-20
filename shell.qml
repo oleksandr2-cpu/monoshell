@@ -1762,10 +1762,14 @@ ShellRoot {
             clientsProc.running = true;
         }
 
-        function focusWindow(addr) {
+        function focusWindow(addr, wsId) {
             if (!addr) return;
             hideOverview();
-            Quickshell.execDetached(["sh", "-c", "hyprctl dispatch focuswindow address:" + addr + " >/dev/null 2>&1"]);
+            const ws = (wsId !== undefined && wsId !== null) ? String(wsId) : "";
+            const cmd = (ws !== "" && ws !== "0" ? "hyprctl dispatch workspace " + ws + "; " : "")
+                + "hyprctl dispatch focuswindow address:" + addr
+                + "; hyprctl dispatch alterzorder top,address:" + addr;
+            Quickshell.execDetached(["sh", "-c", cmd + " >/dev/null 2>&1"]);
         }
 
         Process {
@@ -1813,7 +1817,7 @@ ShellRoot {
                 else if (event.key === Qt.Key_Up || event.key === Qt.Key_K) { overview.currentIndex = Math.max(overview.currentIndex - 4, 0); event.accepted = true; }
                 else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                     if (overview.currentIndex >= 0 && overview.currentIndex < overview.windowsModel.length)
-                        overview.focusWindow(overview.windowsModel[overview.currentIndex].address);
+                        overview.focusWindow(overview.windowsModel[overview.currentIndex].address, overview.windowsModel[overview.currentIndex].workspaceId);
                     event.accepted = true;
                 }
             }
@@ -1921,7 +1925,10 @@ ShellRoot {
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
                                     onEntered: overview.currentIndex = index
-                                    onClicked: overview.focusWindow(modelData.address)
+                                    onPressed: {
+                                        overview.currentIndex = index;
+                                        overview.focusWindow(modelData.address, modelData.workspaceId);
+                                    }
                                 }
                             }
                         }
