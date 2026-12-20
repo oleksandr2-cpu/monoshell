@@ -73,6 +73,7 @@ ShellRoot {
             property var wallpaperPalette: null
             property string wallpaperDir: Quickshell.env("HOME") + "/Pictures/Wallpapers"
             property bool setupCompleted: false
+            property var pinnedDockApps: [] // [{desktopId, name, icon}]
             property string barPosition: "top" // top, bottom, left, right
             property string kbLauncher: "Super+D"
             property string kbWallpaper: "Super+W"
@@ -251,6 +252,7 @@ ShellRoot {
                     adaptToWallpaperColors: adaptToWallpaperColors,
                     wallpaperDir: wallpaperDir,
                     setupCompleted: setupCompleted,
+                    pinnedDockApps: pinnedDockApps,
                     barPosition: barPosition,
                     kbLauncher: kbLauncher,
                     kbWallpaper: kbWallpaper,
@@ -270,6 +272,7 @@ ShellRoot {
                     if (typeof o.adaptToWallpaperColors === "boolean") adaptToWallpaperColors = o.adaptToWallpaperColors;
                     if (typeof o.wallpaperDir === "string" && o.wallpaperDir.length > 0) wallpaperDir = o.wallpaperDir;
                     if (typeof o.setupCompleted === "boolean") setupCompleted = o.setupCompleted;
+                    if (Array.isArray(o.pinnedDockApps)) pinnedDockApps = o.pinnedDockApps;
                     if (typeof o.barPosition === "string" && ["top","bottom","left","right"].indexOf(o.barPosition) !== -1) barPosition = o.barPosition;
                     if (typeof o.kbLauncher === "string" && o.kbLauncher.length > 0) kbLauncher = o.kbLauncher;
                     if (typeof o.kbWallpaper === "string" && o.kbWallpaper.length > 0) kbWallpaper = o.kbWallpaper;
@@ -2021,6 +2024,122 @@ ShellRoot {
 
         property bool dockRevealed: dockHover.hovered || dockHideTimer.running
 
+        function findDesktopEntry(appClass) {
+            const cls = String(appClass || "").toLowerCase();
+            if (!cls) return null;
+            const apps = DesktopEntries.applications.values || [];
+            for (let i = 0; i < apps.length; i++) {
+                const a = apps[i];
+                const id = String(a.id || "").toLowerCase().replace(".desktop", "");
+                const icon = String(a.icon || "");
+                if (!icon && !id) continue;
+                if (id === cls || id.startsWith(cls) || cls.startsWith(id)) return a;
+            }
+            try {
+                const h = DesktopEntries.heuristicLookup(appClass);
+                if (h) return h;
+            } catch (e) {}
+            return null;
+        }
+
+        function runningClassForAddress(addr) {
+            const key = String(addr || "").toLowerCase().replace("0x", "");
+            return String(root.windowClassByAddress[key] || "");
+        }
+
+        function dockItems() {
+            const items = [];
+            const usedAddresses = {};
+            const pinned = config.pinnedDockApps || [];
+            const toplevels = Hyprland.toplevels.values || [];
+
+            // pinned apps (with running match if any)
+            for (let i = 0; i < pinned.length; i++) {
+                const p = pinned[i] || {};
+                const pClass = String(p.appClass || p.desktopId || "").toLowerCase();
+                let match = null;
+                for (let j = 0; j < toplevels.length; j++) {
+                    const t = toplevels[j];
+                    const addr = String(t.address || "");
+                    if (usedAddresses[addr]) continue;
+                    const cls = runningClassForAddress(addr).toLowerCase();
+                    if (!cls) continue;
+                    if (cls === pClass || cls.startsWith(pClass) || pClass.startsWith(cls)) {
+                        match = t;
+                        usedAddresses[addr] = true;
+                        break;
+                    }
+                }
+                items.push({
+                    pinned: true,
+                    desktopId: String(p.desktopId || ""),
+                    appClass: String(p.appClass || ""),
+                    name: String(p.name || p.appClass || p.desktopId || "app"),
+                    iconName: String(p.icon || p.appClass || ""),
+                    address: match ? String(match.address || "") : "",
+                    running: !!match,
+                    active: match ? !!match.activated : false
+                });
+            }
+
+            // running apps not matched to pins
+            for (let j = 0; j < toplevels.length; j++) {
+                const t = toplevels[j];
+                const addr = String(t.address || "");
+                if (usedAddresses[addr]) continue;
+                const cls = runningClassForAddress(addr);
+                const de = findDesktopEntry(cls);
+                items.push({
+                    pinned: false,
+                    desktopId: de && de.id ? String(de.id) : "",
+                    appClass: cls,
+                    name: de && de.name ? String(de.name) : (cls || "app"),
+                    iconName: (de && de.icon) ? String(de.icon) : cls,
+                    address: addr,
+                    running: true,
+                    active: !!t.activated
+                });
+            }
+            return items;
+        }
+
+        function togglePin(item) {
+            const pinned = (config.pinnedDockApps || []).slice();
+            const id = String(item.desktopId || item.appClass || "").toLowerCase();
+            let idx = -1;
+            for (let i = 0; i < pinned.length; i++) {
+                const p = pinned[i] || {};
+                const pid = String(p.desktopId || p.appClass || "").toLowerCase();
+                if (pid && pid === id) { idx = i; break; }
+            }
+            if (idx >= 0) {
+                pinned.splice(idx, 1);
+            } else {
+                pinned.push({
+                    desktopId: String(item.desktopId || ""),
+                    appClass: String(item.appClass || ""),
+                    name: String(item.name || item.appClass || ""),
+                    icon: String(item.iconName || item.appClass || "")
+                });
+            }
+            config.pinnedDockApps = pinned;
+            config.save();
+        }
+
+        function launchOrFocus(item) {
+            if (item.running && item.address) {
+                Quickshell.execDetached(["python3", Quickshell.shellDir + "/focus_window.py", String(item.address)]);
+                return;
+            }
+            const desktopId = String(item.desktopId || "");
+            if (desktopId !== "") {
+                Quickshell.execDetached(["gtk-launch", desktopId.replace(".desktop", "")]);
+                return;
+            }
+            const appClass = String(item.appClass || "");
+            if (appClass !== "") Quickshell.execDetached([appClass]);
+        }
+
         Timer {
             id: dockHideTimer
             interval: 350
@@ -2058,32 +2177,14 @@ ShellRoot {
                 spacing: 8
 
                 Repeater {
-                    model: Hyprland.toplevels.values
+                    model: dock.dockItems()
 
                     delegate: Item {
                         id: dockItem
                         required property var modelData
-                        readonly property bool isActive: modelData.activated
-                        readonly property string addrKey: String(modelData.address || "").toLowerCase().replace("0x", "")
-                        readonly property string appClass: String(root.windowClassByAddress[addrKey] || "")
-                        readonly property var matchedEntry: {
-                            const cls = appClass.toLowerCase();
-                            if (!cls) return null;
-                            const apps = DesktopEntries.applications.values || [];
-                            for (let i = 0; i < apps.length; i++) {
-                                const a = apps[i];
-                                const id = String(a.id || "").toLowerCase().replace(".desktop", "");
-                                const icon = String(a.icon || "");
-                                if (!icon) continue;
-                                if (id === cls || id.startsWith(cls) || cls.startsWith(id)) return a;
-                            }
-                            try {
-                                const h = DesktopEntries.heuristicLookup(appClass);
-                                if (h && h.icon) return h;
-                            } catch (e) {}
-                            return null;
-                        }
-                        readonly property string iconName: (matchedEntry && matchedEntry.icon) ? matchedEntry.icon : appClass
+                        readonly property var item: modelData
+                        readonly property bool isActive: !!item.active
+                        readonly property bool isPinned: !!item.pinned
 
                         width: 40
                         height: 42
@@ -2101,10 +2202,11 @@ ShellRoot {
                             anchors.topMargin: 5
                             width: 24
                             height: 24
-                            source: Quickshell.iconPath(dockItem.iconName || "", "application-x-executable")
+                            source: Quickshell.iconPath(String(dockItem.item.iconName || dockItem.item.appClass || ""), "application-x-executable")
                             sourceSize: Qt.size(24, 24)
                             fillMode: Image.PreserveAspectFit
                             smooth: true
+                            opacity: dockItem.item.running ? 1.0 : 0.55
                         }
 
                         Rectangle {
@@ -2115,15 +2217,35 @@ ShellRoot {
                             height: 4
                             radius: 2
                             color: isActive ? config.palette.fg : config.palette.dim
-                            visible: true
+                            visible: !!dockItem.item.running
+                        }
+
+                        // tiny pin marker
+                        Rectangle {
+                            visible: dockItem.isPinned && !dockItem.item.running
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.rightMargin: 4
+                            anchors.topMargin: 4
+                            width: 4
+                            height: 4
+                            radius: 2
+                            color: config.palette.dim
                         }
 
                         MouseArea {
                             id: dockMouse
                             anchors.fill: parent
                             hoverEnabled: true
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: Quickshell.execDetached(["python3", Quickshell.shellDir + "/focus_window.py", String(dockItem.modelData.address || "")])
+                            onClicked: (mouse) => {
+                                if (mouse.button === Qt.RightButton) {
+                                    dock.togglePin(dockItem.item);
+                                } else {
+                                    dock.launchOrFocus(dockItem.item);
+                                }
+                            }
                         }
                     }
                 }
