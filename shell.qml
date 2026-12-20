@@ -50,7 +50,7 @@ ShellRoot {
             property string wallpaperDir: Quickshell.env("HOME") + "/Pictures/Wallpapers"
             property bool setupCompleted: false
             property string barPosition: "top" // top, bottom, left, right
-            property string layoutMode: "scrolling" // scrolling, dwindle
+            property string layoutMode: "scrolling" // scrolling, dwindle, floating
             property string kbLauncher: "Super+D"
             property string kbWallpaper: "Super+W"
             property string kbLock: "Super+L"
@@ -249,7 +249,7 @@ ShellRoot {
                     if (typeof o.wallpaperDir === "string" && o.wallpaperDir.length > 0) wallpaperDir = o.wallpaperDir;
                     if (typeof o.setupCompleted === "boolean") setupCompleted = o.setupCompleted;
                     if (typeof o.barPosition === "string" && ["top","bottom","left","right"].indexOf(o.barPosition) !== -1) barPosition = o.barPosition;
-                    if (typeof o.layoutMode === "string" && ["scrolling","dwindle"].indexOf(o.layoutMode) !== -1) layoutMode = o.layoutMode;
+                    if (typeof o.layoutMode === "string" && ["scrolling","dwindle","floating"].indexOf(o.layoutMode) !== -1) layoutMode = o.layoutMode;
                     if (typeof o.kbLauncher === "string" && o.kbLauncher.length > 0) kbLauncher = o.kbLauncher;
                     if (typeof o.kbWallpaper === "string" && o.kbWallpaper.length > 0) kbWallpaper = o.kbWallpaper;
                     if (typeof o.kbLock === "string" && o.kbLock.length > 0) kbLock = o.kbLock;
@@ -1018,11 +1018,14 @@ ShellRoot {
         }
 
         function toggleLayoutMode() {
-            config.layoutMode = (config.layoutMode === "scrolling") ? "dwindle" : "scrolling";
+            const modes = ["scrolling", "dwindle", "floating"];
+            let i = modes.indexOf(config.layoutMode);
+            if (i < 0) i = 0;
+            config.layoutMode = modes[(i + 1) % modes.length];
             config.save();
-            const newLayout = config.layoutMode;
-            Quickshell.execDetached(["python3", "-c", "import os,re,sys; nl=sys.argv[1]; p=os.path.expanduser('~/.config/hypr/hyprland.lua'); s=open(p).read(); open(p,'w').write(re.sub(r'layout\\s*=\\s*\"[^\"]*\"', 'layout = \"'+nl+'\"', s, count=1))", newLayout]);
-            Quickshell.execDetached(["hyprctl", "keyword", "general:layout", newLayout]);
+            const hyprLayout = (config.layoutMode === "scrolling") ? "scrolling" : "dwindle";
+            Quickshell.execDetached(["python3", "-c", "import os,re,sys; nl=sys.argv[1]; p=os.path.expanduser('~/.config/hypr/hyprland.lua'); s=open(p).read(); open(p,'w').write(re.sub(r'layout\\s*=\\s*\"[^\"]*\"', 'layout = \"'+nl+'\"', s, count=1))", hyprLayout]);
+            Quickshell.execDetached(["hyprctl", "keyword", "general:layout", hyprLayout]);
         }
 
         function activateRow() {
@@ -1991,6 +1994,127 @@ ShellRoot {
                 fontFamily: config.fontFamily
                 t: config.t
                 wallpaperPath: lockController.wallpaperPath
+            }
+        }
+    }
+
+    PanelWindow {
+        id: dock
+
+        visible: config.layoutMode === "floating" && !sessionLock.locked
+        color: "transparent"
+        exclusiveZone: 58
+
+        anchors {
+            bottom: true
+            left: true
+            right: true
+        }
+        implicitHeight: (config.barPosition === "bottom") ? 110 : 74
+
+        Rectangle {
+            id: dockBg
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: (config.barPosition === "bottom") ? 44 : 8
+            height: 58
+            width: Math.min(parent.width - 40, dockRow.implicitWidth + 28)
+            radius: 18
+            color: config.palette.panelBgAlpha
+            border.width: 1
+            border.color: config.palette.border
+
+            Row {
+                id: dockRow
+                anchors.centerIn: parent
+                spacing: 8
+
+                Repeater {
+                    model: Hyprland.toplevels.values
+
+                    delegate: Item {
+                        id: dockItem
+                        required property var modelData
+                        readonly property bool isActive: modelData.activated
+                        readonly property string appClass: String(modelData.class || modelData.initialClass || modelData.title || "")
+                        readonly property var de: {
+                            try { return DesktopEntries.heuristicLookup(appClass); } catch (e) { return null; }
+                        }
+                        readonly property string resolvedIcon: (de && de.icon) ? de.icon : appClass
+                        readonly property string iconSource: {
+                            const name = resolvedIcon;
+                            if (!name || name === "") return "";
+                            try {
+                                const p = Quickshell.iconPath(name, true);
+                                if (p && typeof p === "string" && p.indexOf("image-missing") === -1) return p;
+                            } catch (e) {}
+                            return "";
+                        }
+
+                        width: 44
+                        height: 48
+
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: 10
+                            color: dockMouse.containsMouse ? config.palette.hover : (isActive ? config.palette.sel : "transparent")
+                        }
+
+                        Image {
+                            id: dockIcon
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.top: parent.top
+                            anchors.topMargin: 6
+                            width: 30
+                            height: 30
+                            source: dockItem.iconSource
+                            sourceSize.width: 30
+                            sourceSize.height: 30
+                            fillMode: Image.PreserveAspectFit
+                            smooth: true
+                            asynchronous: true
+                            visible: status === Image.Ready
+                        }
+
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.top: parent.top
+                            anchors.topMargin: 10
+                            visible: dockIcon.status !== Image.Ready
+                            text: String(dockItem.appClass || "?").charAt(0).toUpperCase()
+                            color: config.palette.fg
+                            font.family: config.fontFamily
+                            font.pixelSize: 16
+                            font.weight: Font.DemiBold
+                        }
+
+                        Rectangle {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.bottom: parent.bottom
+                            anchors.bottomMargin: 3
+                            width: isActive ? 14 : 4
+                            height: 4
+                            radius: 2
+                            color: isActive ? config.palette.fg : config.palette.dim
+                            visible: true
+                        }
+
+                        MouseArea {
+                            id: dockMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                const addr = String(dockItem.modelData.address || "");
+                                if (addr === "") return;
+                                Quickshell.execDetached(["python3", "-c",
+                                    "import os,socket,sys; addr=sys.argv[1]; sig=os.environ.get('HYPRLAND_INSTANCE_SIGNATURE'); rt=os.environ.get('XDG_RUNTIME_DIR'); p=f'{rt}/hypr/{sig}/.socket.sock'; s=socket.socket(socket.AF_UNIX,socket.SOCK_STREAM); s.connect(p); msg='dispatch hl.dsp.focus({window = \"address:'+addr+'\"})'; s.sendall(msg.encode()); s.recv(4096); s.close()",
+                                    addr
+                                ]);
+                            }
+                        }
+                    }
+                }
             }
         }
     }
