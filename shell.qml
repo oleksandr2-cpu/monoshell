@@ -2133,11 +2133,12 @@ ShellRoot {
             }
             const desktopId = String(item.desktopId || "");
             if (desktopId !== "") {
-                Quickshell.execDetached(["gtk-launch", desktopId.replace(".desktop", "")]);
+                const id = desktopId.replace(".desktop", "");
+                Quickshell.execDetached(["sh", "-c", "cd \"$HOME\" && exec gtk-launch '" + id + "'"]);
                 return;
             }
             const appClass = String(item.appClass || "");
-            if (appClass !== "") Quickshell.execDetached([appClass]);
+            if (appClass !== "") Quickshell.execDetached(["sh", "-c", "cd \"$HOME\" && exec " + appClass]);
         }
 
         Timer {
