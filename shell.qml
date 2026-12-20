@@ -13,6 +13,28 @@ import Quickshell.Services.UPower
 import Quickshell.Widgets
 
 ShellRoot {
+    id: root
+
+    property var windowClassByAddress: ({})
+
+    Process {
+        id: windowClassProc
+        command: ["sh", "-c", "hyprctl clients -j 2>/dev/null | python3 -c \"import sys,json; d=json.load(sys.stdin); print(json.dumps({c.get('address','').lower().replace('0x',''): c.get('class','') for c in d if c.get('mapped')}))\""]
+        stdout: SplitParser {
+            onRead: data => {
+                try { root.windowClassByAddress = JSON.parse(data); } catch (e) {}
+            }
+        }
+    }
+
+    Timer {
+        interval: 2000
+        running: true
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: windowClassProc.running = true
+    }
+
     PanelWindow {
         id: bar
 
@@ -1770,11 +1792,7 @@ ShellRoot {
         function focusWindow(addr, wsId) {
             if (!addr) return;
             hideOverview();
-            const a = String(addr);
-            Quickshell.execDetached(["python3", "-c",
-                "import os,socket,sys; addr=sys.argv[1]; sig=os.environ.get('HYPRLAND_INSTANCE_SIGNATURE'); rt=os.environ.get('XDG_RUNTIME_DIR'); p=f'{rt}/hypr/{sig}/.socket.sock'; s=socket.socket(socket.AF_UNIX,socket.SOCK_STREAM); s.connect(p); s.sendall(('dispatch hl.dsp.focus({window = \"address:' + addr + '\"})').encode()); s.recv(4096); s.close()",
-                a
-            ]);
+            Quickshell.execDetached(["python3", Quickshell.shellDir + "/focus_window.py", String(addr)]);
         }
 
         Process {
@@ -2040,9 +2058,28 @@ ShellRoot {
                         id: dockItem
                         required property var modelData
                         readonly property bool isActive: modelData.activated
-                        readonly property string appClass: String(modelData.class || modelData.initialClass || modelData.title || "")
-                        readonly property var desktopEntry: DesktopEntries.heuristicLookup(appClass)
-                        readonly property string iconName: (desktopEntry && desktopEntry.icon) ? desktopEntry.icon : appClass
+                        readonly property string addrKey: String(modelData.address || "").toLowerCase().replace("0x", "")
+                        readonly property string appClass: String(root.windowClassByAddress[addrKey] || "")
+                        readonly property var matchedEntry: {
+                            const cls = appClass.toLowerCase();
+                            if (!cls) return null;
+                            const apps = DesktopEntries.applications.values || [];
+                            for (let i = 0; i < apps.length; i++) {
+                                const a = apps[i];
+                                const id = String(a.id || "").toLowerCase().replace(".desktop", "");
+                                const icon = String(a.icon || "");
+                                if (!icon) continue;
+                                if (id === cls || id.startsWith(cls) || cls.startsWith(id)) return a;
+                            }
+                            // try heuristic lookup
+                            try {
+                                const h = DesktopEntries.heuristicLookup(appClass);
+                                if (h && h.icon) return h;
+                            } catch (e) {}
+                            return null;
+                        }
+                        readonly property string iconName: (matchedEntry && matchedEntry.icon) ? matchedEntry.icon : appClass
+
                         width: 40
                         height: 42
 
@@ -2066,6 +2103,15 @@ ShellRoot {
                         }
 
                         Rectangle {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.bottom: parent.bottom
+                            anchors.bottomMargin: 3
+                            width: isActive ? 14 : 4
+                            height: 4
+                            radius: 2
+                            color: isActive ? config.palette.fg : config.palette.dim
+                            visible: true
+                        }                        Rectangle {
                             anchors.horizontalCenter: parent.horizontalCenter
                             anchors.bottom: parent.bottom
                             anchors.bottomMargin: 3
