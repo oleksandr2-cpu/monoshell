@@ -2110,10 +2110,7 @@ ShellRoot {
                             onPressed: {
                                 const addr = String(dockItem.modelData.address || "");
                                 if (addr === "") return;
-                                Quickshell.execDetached(["python3", "-c",
-                                    "import os,socket,sys; addr=sys.argv[1]; sig=os.environ.get('HYPRLAND_INSTANCE_SIGNATURE'); rt=os.environ.get('XDG_RUNTIME_DIR'); p=f'{rt}/hypr/{sig}/.socket.sock'; s=socket.socket(socket.AF_UNIX,socket.SOCK_STREAM); s.connect(p); msg='dispatch hl.dsp.focus({window = \"address:'+addr+'\"})'; s.sendall(msg.encode()); s.recv(4096); s.close()",
-                                    addr
-                                ]);
+                                Quickshell.execDetached(["python3", Quickshell.shellDir + "/focus_window.py", addr]);
                             }
                         }
                     }
