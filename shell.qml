@@ -1764,8 +1764,8 @@ ShellRoot {
 
         function focusWindow(addr) {
             if (!addr) return;
-            Quickshell.execDetached(["hyprctl", "dispatch", "focuswindow", "address:" + addr]);
             hideOverview();
+            Quickshell.execDetached(["sh", "-c", "hyprctl dispatch focuswindow address:" + addr + " >/dev/null 2>&1"]);
         }
 
         Process {
@@ -1919,13 +1919,9 @@ ShellRoot {
                                 MouseArea {
                                     anchors.fill: parent
                                     hoverEnabled: true
-                                    acceptedButtons: Qt.LeftButton
                                     cursorShape: Qt.PointingHandCursor
                                     onEntered: overview.currentIndex = index
-                                    onClicked: (mouse) => {
-                                        if (mouse.button === Qt.LeftButton)
-                                            overview.focusWindow(modelData.address)
-                                    }
+                                    onClicked: overview.focusWindow(modelData.address)
                                 }
                             }
                         }
