@@ -2023,7 +2023,7 @@ ShellRoot {
 
         visible: config.layoutMode === "floating" && !sessionLock.locked
         color: "transparent"
-        exclusiveZone: 48
+        exclusiveZone: 0
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
         WlrLayershell.namespace: "quickshell-dock"
 
@@ -2032,19 +2032,40 @@ ShellRoot {
             left: true
             right: true
         }
-        implicitHeight: (config.barPosition === "bottom") ? 92 : 60
+        implicitHeight: dockRevealed ? ((config.barPosition === "bottom") ? 92 : 60) : 6
+
+        property bool dockRevealed: dockHover.hovered || dockHideTimer.running
+
+        Timer {
+            id: dockHideTimer
+            interval: 350
+            repeat: false
+        }
+
+        HoverHandler {
+            id: dockHover
+            onHoveredChanged: {
+                if (hovered) dockHideTimer.stop();
+                else dockHideTimer.restart();
+            }
+        }
 
         Rectangle {
             id: dockBg
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
-            anchors.bottomMargin: (config.barPosition === "bottom") ? 40 : 6
+            anchors.bottomMargin: dock.dockRevealed ? ((config.barPosition === "bottom") ? 40 : 6) : -20
             height: 48
             width: Math.min(parent.width - 40, dockRow.implicitWidth + 24)
             radius: 14
             color: config.palette.panelBg
             border.width: 1
             border.color: config.palette.border
+            opacity: dock.dockRevealed ? 1 : 0
+            enabled: dock.dockRevealed
+
+            Behavior on opacity { NumberAnimation { duration: 140 } }
+            Behavior on anchors.bottomMargin { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
 
             Row {
                 id: dockRow
