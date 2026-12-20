@@ -2040,11 +2040,6 @@ ShellRoot {
                         required property var modelData
                         readonly property bool isActive: modelData.activated
                         readonly property string appClass: String(modelData.class || modelData.initialClass || modelData.title || "")
-                        readonly property var de: {
-                            try { return DesktopEntries.heuristicLookup(appClass); } catch (e) { return null; }
-                        }
-                        readonly property string iconName: (de && de.icon) ? de.icon : (appClass.toLowerCase() || "")
-
                         width: 40
                         height: 42
 
@@ -2061,7 +2056,7 @@ ShellRoot {
                             anchors.topMargin: 5
                             width: 24
                             height: 24
-                            source: Quickshell.iconPath(dockItem.iconName, "application-x-executable")
+                            source: Quickshell.iconPath(dockItem.appClass || "", "application-x-executable")
                             sourceSize: Qt.size(24, 24)
                             fillMode: Image.PreserveAspectFit
                             smooth: true
