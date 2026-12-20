@@ -54,7 +54,8 @@ for c in clients:
     if want_float != floating:
         send(f'dispatch hl.dsp.focus({{window = "address:{addr}"}})')
         time.sleep(0.02)
-        send('dispatch hl.dsp.window.float({action = "toggle"})')
+        val = "true" if want_float else "false"
+        send(f'dispatch hl.dsp.window.float({{action = "set", floating = {val}}})')
         count += 1
         time.sleep(0.05)
 
