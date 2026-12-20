@@ -2043,16 +2043,7 @@ ShellRoot {
                         readonly property var de: {
                             try { return DesktopEntries.heuristicLookup(appClass); } catch (e) { return null; }
                         }
-                        readonly property string resolvedIcon: (de && de.icon) ? de.icon : appClass
-                        readonly property string iconSource: {
-                            const name = resolvedIcon;
-                            if (!name || name === "") return "";
-                            try {
-                                const p = Quickshell.iconPath(name, true);
-                                if (p && typeof p === "string" && p.indexOf("image-missing") === -1) return p;
-                            } catch (e) {}
-                            return "";
-                        }
+                        readonly property string iconName: (de && de.icon) ? de.icon : (appClass.toLowerCase() || "")
 
                         width: 40
                         height: 42
@@ -2070,27 +2061,23 @@ ShellRoot {
                             anchors.topMargin: 5
                             width: 24
                             height: 24
-                            source: Quickshell.iconPath(dockItem.iconName || dockItem.appClass.toLowerCase() || "", true)
+                            source: Quickshell.iconPath(dockItem.iconName, "application-x-executable")
                             sourceSize: Qt.size(24, 24)
                             fillMode: Image.PreserveAspectFit
                             smooth: true
                             asynchronous: true
-                            visible: status === Image.Ready
-                        }
-
-                        Text {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            anchors.top: parent.top
-                            anchors.topMargin: 8
-                            visible: dockIcon.status !== Image.Ready
-                            text: String(dockItem.appClass || "?").charAt(0).toUpperCase()
-                            color: config.palette.fg
-                            font.family: config.fontFamily
-                            font.pixelSize: 14
-                            font.weight: Font.DemiBold
                         }
 
                         Rectangle {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.bottom: parent.bottom
+                            anchors.bottomMargin: 3
+                            width: isActive ? 14 : 4
+                            height: 4
+                            radius: 2
+                            color: isActive ? config.palette.fg : config.palette.dim
+                            visible: true
+                        }                        Rectangle {
                             anchors.horizontalCenter: parent.horizontalCenter
                             anchors.bottom: parent.bottom
                             anchors.bottomMargin: 3
