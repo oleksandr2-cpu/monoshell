@@ -1765,11 +1765,11 @@ ShellRoot {
         function focusWindow(addr, wsId) {
             if (!addr) return;
             hideOverview();
-            const ws = (wsId !== undefined && wsId !== null) ? String(wsId) : "";
-            const cmd = (ws !== "" && ws !== "0" ? "hyprctl dispatch workspace " + ws + "; " : "")
-                + "hyprctl dispatch focuswindow address:" + addr
-                + "; hyprctl dispatch alterzorder top,address:" + addr;
-            Quickshell.execDetached(["sh", "-c", cmd + " >/dev/null 2>&1"]);
+            const a = String(addr);
+            Quickshell.execDetached(["python3", "-c",
+                "import os,socket,sys; addr=sys.argv[1]; sig=os.environ.get('HYPRLAND_INSTANCE_SIGNATURE'); rt=os.environ.get('XDG_RUNTIME_DIR'); p=f'{rt}/hypr/{sig}/.socket.sock'; s=socket.socket(socket.AF_UNIX,socket.SOCK_STREAM); s.connect(p); s.sendall(('dispatch hl.dsp.focus({window = \"address:' + addr + '\"})').encode()); s.recv(4096); s.close()",
+                a
+            ]);
         }
 
         Process {
