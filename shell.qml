@@ -2070,25 +2070,11 @@ ShellRoot {
                             anchors.topMargin: 5
                             width: 24
                             height: 24
-                            source: dockItem.iconSource
-                            sourceSize.width: 30
-                            sourceSize.height: 30
+                            source: Quickshell.iconPath(dockItem.iconName || "", "application-x-executable")
+                            sourceSize: Qt.size(24, 24)
                             fillMode: Image.PreserveAspectFit
                             smooth: true
                             asynchronous: true
-                            visible: status === Image.Ready
-                        }
-
-                        Text {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            anchors.top: parent.top
-                            anchors.topMargin: 8
-                            visible: dockIcon.status !== Image.Ready
-                            text: String(dockItem.appClass || "?").charAt(0).toUpperCase()
-                            color: config.palette.fg
-                            font.family: config.fontFamily
-                            font.pixelSize: 14
-                            font.weight: Font.DemiBold
                         }
 
                         Rectangle {
@@ -2107,11 +2093,7 @@ ShellRoot {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onPressed: {
-                                const addr = String(dockItem.modelData.address || "");
-                                if (addr === "") return;
-                                Quickshell.execDetached(["python3", Quickshell.shellDir + "/focus_window.py", addr]);
-                            }
+                            onClicked: Quickshell.execDetached(["python3", Quickshell.shellDir + "/focus_window.py", String(dockItem.modelData.address || "")])
                         }
                     }
                 }
