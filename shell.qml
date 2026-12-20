@@ -1817,8 +1817,6 @@ ShellRoot {
                 }
             }
 
-            MouseArea { anchors.fill: parent }
-
             Column {
                 anchors { fill: parent; margins: 24 }
                 spacing: 14
@@ -1920,8 +1918,13 @@ ShellRoot {
                                 MouseArea {
                                     anchors.fill: parent
                                     hoverEnabled: true
+                                    acceptedButtons: Qt.LeftButton
+                                    cursorShape: Qt.PointingHandCursor
                                     onEntered: overview.currentIndex = index
-                                    onClicked: overview.focusWindow(modelData.address)
+                                    onClicked: (mouse) => {
+                                        if (mouse.button === Qt.LeftButton)
+                                            overview.focusWindow(modelData.address)
+                                    }
                                 }
                             }
                         }
