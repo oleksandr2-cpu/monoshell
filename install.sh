@@ -108,6 +108,18 @@ LUA
       echo "Lock bind already present in $lua_conf"
     fi
 
+    if ! grep -Fq 'qs ipc call overview toggle' "$lua_conf"; then
+      cat >> "$lua_conf" <<'LUA'
+
+-- monoshell: overview
+hl.bind(mainMod .. " + TAB", hl.dsp.exec_cmd("qs ipc call overview toggle"))
+LUA
+      echo "Added overview bind (SUPER+TAB) to $lua_conf"
+      changed=1
+    else
+      echo "Overview bind already present in $lua_conf"
+    fi
+
     if [[ "$changed" -eq 1 ]]; then
       echo "Reload Hyprland to apply binds: hyprctl reload"
     fi

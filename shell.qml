@@ -50,6 +50,7 @@ ShellRoot {
             property string wallpaperDir: Quickshell.env("HOME") + "/Pictures/Wallpapers"
             property bool setupCompleted: false
             property string barPosition: "top" // top, bottom, left, right
+            property string layoutMode: "scrolling" // scrolling, dwindle
             property string kbLauncher: "Super+D"
             property string kbWallpaper: "Super+W"
             property string kbLock: "Super+L"
@@ -94,6 +95,7 @@ ShellRoot {
                       wallpaperColors: "Wallpaper colors",
                       wallpaperPath: "Wallpaper folder",
                       barPosition: "Bar position", posTop: "Top", posBottom: "Bottom", posLeft: "Left", posRight: "Right",
+                      layout: "Layout", overview: "Overview",
                       setupWizard: "Setup wizard", runSetupWizard: "Run setup wizard",
                       keybinds: "Keybinds", keybindsHint: "Enter to change   Esc close", pressKey: "Press keys...", apply: "Apply",
                       setupTitle: "Welcome to monoshell", setupSubtitle: "Choose your basic settings. You can change them later in Settings.",
@@ -110,6 +112,7 @@ ShellRoot {
                       wallpaperColors: "Кольори шпалер",
                       wallpaperPath: "Папка шпалер",
                       barPosition: "Позиція панелі", posTop: "Зверху", posBottom: "Знизу", posLeft: "Ліворуч", posRight: "Праворуч",
+                      layout: "Розкладка", overview: "Огляд вікон",
                       setupWizard: "Майстер налаштування", runSetupWizard: "Запустити майстер",
                       keybinds: "Клавіші", keybindsHint: "Enter змінити   Esc закрити", pressKey: "Натисніть клавіші...", apply: "Застосувати",
                       setupTitle: "Вітаємо в monoshell", setupSubtitle: "Оберіть базові налаштування. Пізніше їх можна змінити в Налаштуваннях.",
@@ -126,6 +129,7 @@ ShellRoot {
                       wallpaperColors: "Kolory tapety",
                       wallpaperPath: "Folder tapet",
                       barPosition: "Pozycja paska", posTop: "Góra", posBottom: "Dół", posLeft: "Lewo", posRight: "Prawo",
+                      layout: "Układ", overview: "Przegląd okien",
                       setupWizard: "Kreator konfiguracji", runSetupWizard: "Uruchom kreator",
                       keybinds: "Skróty klawiszowe", keybindsHint: "Enter zmień   Esc zamknij", pressKey: "Naciśnij klawisze...", apply: "Zastosuj",
                       setupTitle: "Witamy w monoshell", setupSubtitle: "Wybierz podstawowe ustawienia. Możesz je później zmienić w Ustawieniach.",
@@ -225,6 +229,7 @@ ShellRoot {
                     wallpaperDir: wallpaperDir,
                     setupCompleted: setupCompleted,
                     barPosition: barPosition,
+                    layoutMode: layoutMode,
                     kbLauncher: kbLauncher,
                     kbWallpaper: kbWallpaper,
                     kbLock: kbLock
@@ -244,6 +249,7 @@ ShellRoot {
                     if (typeof o.wallpaperDir === "string" && o.wallpaperDir.length > 0) wallpaperDir = o.wallpaperDir;
                     if (typeof o.setupCompleted === "boolean") setupCompleted = o.setupCompleted;
                     if (typeof o.barPosition === "string" && ["top","bottom","left","right"].indexOf(o.barPosition) !== -1) barPosition = o.barPosition;
+                    if (typeof o.layoutMode === "string" && ["scrolling","dwindle"].indexOf(o.layoutMode) !== -1) layoutMode = o.layoutMode;
                     if (typeof o.kbLauncher === "string" && o.kbLauncher.length > 0) kbLauncher = o.kbLauncher;
                     if (typeof o.kbWallpaper === "string" && o.kbWallpaper.length > 0) kbWallpaper = o.kbWallpaper;
                     if (typeof o.kbLock === "string" && o.kbLock.length > 0) kbLock = o.kbLock;
@@ -588,6 +594,29 @@ ShellRoot {
                 }
             }
 
+            // overview
+            Rectangle {
+                width: 22
+                height: 20
+                radius: 4
+                color: "#000000"
+
+                Text {
+                    anchors.centerIn: parent
+                    text: "󰕰"
+                    color: theme.dim
+                    font.family: theme.font
+                    font.pixelSize: 11
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: overview.toggle()
+                }
+            }
+
             // calendar
             Rectangle {
                 width: 22
@@ -775,6 +804,11 @@ ShellRoot {
                 width: 22; height: 20; radius: 4; color: "transparent"
                 Text { anchors.centerIn: parent; text: "\uF03E"; color: theme.dim; font.family: theme.font; font.pixelSize: 11 }
                 MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: wallpaperSwitcher.toggle() }
+            }
+            Rectangle {
+                width: 22; height: 20; radius: 4; color: "transparent"
+                Text { anchors.centerIn: parent; text: "󰕰"; color: theme.dim; font.family: theme.font; font.pixelSize: 11 }
+                MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: overview.toggle() }
             }
             Rectangle {
                 width: 22; height: 20; radius: 4; color: "transparent"
@@ -983,6 +1017,12 @@ ShellRoot {
             Quickshell.execDetached(["sh", "-c", "nohup sh -c 'sleep 0.4; pkill -x qs; sleep 0.2; exec qs -n' >/tmp/opencode/quickshell-restart.log 2>&1 &"]);
         }
 
+        function toggleLayoutMode() {
+            config.layoutMode = (config.layoutMode === "scrolling") ? "dwindle" : "scrolling";
+            config.save();
+            Quickshell.execDetached(["hyprctl", "keyword", "general:layout", config.layoutMode]);
+        }
+
         function activateRow() {
             if (currentIndex === 0) cycleFont(1);
             else if (currentIndex === 1) toggleClock();
@@ -990,7 +1030,8 @@ ShellRoot {
             else if (currentIndex === 3) cycleTheme(1);
             else if (currentIndex === 4) toggleWallpaperColors();
             else if (currentIndex === 5) cycleBarPosition(1);
-            else if (currentIndex === 6) { hideMenu(); setupWizard.open(); }
+            else if (currentIndex === 6) toggleLayoutMode();
+            else if (currentIndex === 7) { hideMenu(); setupWizard.open(); }
         }
 
         function adjustRow(dir) {
@@ -1000,7 +1041,8 @@ ShellRoot {
             else if (currentIndex === 3) cycleTheme(dir);
             else if (currentIndex === 4) toggleWallpaperColors();
             else if (currentIndex === 5) cycleBarPosition(dir);
-            else if (currentIndex === 6) { hideMenu(); setupWizard.open(); }
+            else if (currentIndex === 6) toggleLayoutMode();
+            else if (currentIndex === 7) { hideMenu(); setupWizard.open(); }
         }
 
         Timer { id: settingsTimer; interval: 50; onTriggered: settingsBox.forceActiveFocus() }
@@ -1018,7 +1060,7 @@ ShellRoot {
 
             Keys.onPressed: (event) => {
                 if (event.key === Qt.Key_Escape) { settingsMenu.hideMenu(); event.accepted = true; }
-                else if (event.key === Qt.Key_Down || event.key === Qt.Key_J) { settingsMenu.currentIndex = Math.min(settingsMenu.currentIndex + 1, 6); event.accepted = true; }
+                else if (event.key === Qt.Key_Down || event.key === Qt.Key_J) { settingsMenu.currentIndex = Math.min(settingsMenu.currentIndex + 1, 7); event.accepted = true; }
                 else if (event.key === Qt.Key_Up || event.key === Qt.Key_K) { settingsMenu.currentIndex = Math.max(settingsMenu.currentIndex - 1, 0); event.accepted = true; }
                 else if (event.key === Qt.Key_Right || event.key === Qt.Key_L || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) { settingsMenu.adjustRow(1); event.accepted = true; }
                 else if (event.key === Qt.Key_Left || event.key === Qt.Key_H) { settingsMenu.adjustRow(-1); event.accepted = true; }
@@ -1047,6 +1089,7 @@ ShellRoot {
                         { label: config.t.theme, value: config.palette.name },
                         { label: config.t.wallpaperColors, value: config.adaptToWallpaperColors ? config.t.on : config.t.off },
                         { label: config.t.barPosition, value: ({top: config.t.posTop, bottom: config.t.posBottom, left: config.t.posLeft, right: config.t.posRight})[config.barPosition] || config.t.posTop },
+                        { label: config.t.layout, value: config.layoutMode },
                         { label: config.t.setupWizard, value: config.t.runSetupWizard }
                     ]
 
@@ -1691,6 +1734,202 @@ ShellRoot {
         }
     }
 
+    PanelWindow {
+        id: overview
+
+        property bool shown: false
+        property var windowsModel: []
+        property int currentIndex: 0
+
+        visible: shown
+        color: "transparent"
+        exclusiveZone: 0
+        anchors { top: true; bottom: true; left: true; right: true }
+
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+        WlrLayershell.namespace: "quickshell-overview"
+
+        function showOverview() { shown = true; currentIndex = 0; loadWindows(); ovTimer.restart(); }
+        function hideOverview() { shown = false; }
+        function toggle() { if (shown) hideOverview(); else showOverview(); }
+
+        function loadWindows() {
+            clientsProc.command = ["sh", "-c", "hyprctl clients -j 2>/dev/null"];
+            clientsProc.running = false;
+            clientsProc.running = true;
+        }
+
+        function focusWindow(addr) {
+            if (!addr) return;
+            Quickshell.execDetached(["hyprctl", "dispatch", "focuswindow", "address:" + addr]);
+            hideOverview();
+        }
+
+        Process {
+            id: clientsProc
+            stdout: StdioCollector {
+                onStreamFinished: {
+                    try {
+                        const arr = JSON.parse(String(text || "[]"));
+                        const wins = arr.filter(w => w && w.mapped && !w.hidden).map(w => ({
+                            address: w.address || "",
+                            title: w.title || w.initialTitle || "(untitled)",
+                            className: w.class || w.initialClass || "",
+                            workspace: (w.workspace && w.workspace.name) ? w.workspace.name : "?",
+                            workspaceId: (w.workspace && w.workspace.id) ? w.workspace.id : 0
+                        }));
+                        wins.sort((a,b) => (a.workspaceId - b.workspaceId) || a.className.localeCompare(b.className));
+                        overview.windowsModel = wins;
+                        if (overview.currentIndex >= wins.length) overview.currentIndex = Math.max(0, wins.length - 1);
+                    } catch (e) {
+                        console.log("overview parse failed:", e);
+                        overview.windowsModel = [];
+                    }
+                }
+            }
+        }
+
+        Timer { id: ovTimer; interval: 50; onTriggered: ovBox.forceActiveFocus() }
+        MouseArea { anchors.fill: parent; onClicked: overview.hideOverview() }
+
+        Rectangle {
+            id: ovBox
+            anchors.centerIn: parent
+            width: Math.min(parent.width - 120, 980)
+            height: Math.min(parent.height - 120, 640)
+            color: theme.panelBg
+            border.width: 1
+            border.color: theme.borderStrong
+            focus: overview.shown
+
+            Keys.onPressed: (event) => {
+                if (event.key === Qt.Key_Escape) { overview.hideOverview(); event.accepted = true; }
+                else if (event.key === Qt.Key_Right || event.key === Qt.Key_L) { overview.currentIndex = Math.min(overview.currentIndex + 1, overview.windowsModel.length - 1); event.accepted = true; }
+                else if (event.key === Qt.Key_Left || event.key === Qt.Key_H) { overview.currentIndex = Math.max(overview.currentIndex - 1, 0); event.accepted = true; }
+                else if (event.key === Qt.Key_Down || event.key === Qt.Key_J) { overview.currentIndex = Math.min(overview.currentIndex + 4, overview.windowsModel.length - 1); event.accepted = true; }
+                else if (event.key === Qt.Key_Up || event.key === Qt.Key_K) { overview.currentIndex = Math.max(overview.currentIndex - 4, 0); event.accepted = true; }
+                else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                    if (overview.currentIndex >= 0 && overview.currentIndex < overview.windowsModel.length)
+                        overview.focusWindow(overview.windowsModel[overview.currentIndex].address);
+                    event.accepted = true;
+                }
+            }
+
+            MouseArea { anchors.fill: parent }
+
+            Column {
+                anchors { fill: parent; margins: 24 }
+                spacing: 14
+
+                Row {
+                    width: parent.width
+                    Text {
+                        width: parent.width - 120
+                        text: config.t.overview
+                        color: theme.fg
+                        font.family: config.fontFamily
+                        font.pixelSize: 22
+                        font.weight: Font.DemiBold
+                    }
+                    Text {
+                        width: 120
+                        horizontalAlignment: Text.AlignRight
+                        text: overview.windowsModel.length + " windows"
+                        color: theme.dim
+                        font.family: config.fontFamily
+                        font.pixelSize: 12
+                    }
+                }
+
+                Flickable {
+                    width: parent.width
+                    height: parent.height - 50
+                    clip: true
+                    contentWidth: width
+                    contentHeight: ovGrid.implicitHeight
+
+                    Grid {
+                        id: ovGrid
+                        width: parent.width
+                        columns: Math.max(1, Math.floor((width + 12) / 232))
+                        spacing: 12
+
+                        Repeater {
+                            model: overview.windowsModel
+                            delegate: Rectangle {
+                                required property var modelData
+                                required property int index
+                                width: 220
+                                height: 110
+                                radius: 8
+                                color: overview.currentIndex === index ? theme.sel : theme.hover
+                                border.width: 1
+                                border.color: overview.currentIndex === index ? theme.borderStrong : theme.border
+
+                                Column {
+                                    anchors { fill: parent; margins: 12 }
+                                    spacing: 8
+
+                                    Row {
+                                        width: parent.width
+                                        spacing: 8
+
+                                        Rectangle {
+                                            width: 22; height: 22; radius: 4; color: theme.bg
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: String(modelData.className || "?").charAt(0).toUpperCase()
+                                                color: theme.fg
+                                                font.family: config.fontFamily
+                                                font.pixelSize: 10
+                                            }
+                                        }
+
+                                        Text {
+                                            width: parent.width - 30
+                                            text: String(modelData.className || "window")
+                                            color: theme.fg
+                                            font.family: config.fontFamily
+                                            font.pixelSize: 12
+                                            font.weight: Font.Medium
+                                            elide: Text.ElideRight
+                                        }
+                                    }
+
+                                    Text {
+                                        width: parent.width
+                                        text: String(modelData.title || "")
+                                        color: theme.dim
+                                        font.family: config.fontFamily
+                                        font.pixelSize: 11
+                                        wrapMode: Text.Wrap
+                                        maximumLineCount: 2
+                                        elide: Text.ElideRight
+                                    }
+
+                                    Text {
+                                        text: "ws " + String(modelData.workspace || "?")
+                                        color: theme.faint
+                                        font.family: config.fontFamily
+                                        font.pixelSize: 10
+                                    }
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    onEntered: overview.currentIndex = index
+                                    onClicked: overview.focusWindow(modelData.address)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     WallpaperSwitcher {
         id: wallpaperSwitcher
         cfg: config
@@ -1755,5 +1994,17 @@ ShellRoot {
             if (sessionLock.locked) return;
             lockController.lock();
         }
+    }
+
+    IpcHandler {
+        target: "overview"
+        function toggle(): void { overview.toggle(); }
+        function show(): void { overview.showOverview(); }
+        function hide(): void { overview.hideOverview(); }
+    }
+
+    IpcHandler {
+        target: "layout"
+        function toggle(): void { settingsMenu.toggleLayoutMode(); }
     }
 }
