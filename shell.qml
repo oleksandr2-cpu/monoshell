@@ -35,6 +35,14 @@ ShellRoot {
         onTriggered: windowClassProc.running = true
     }
 
+    Timer {
+        interval: 1500
+        running: config.layoutMode === "floating"
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: Quickshell.execDetached(["python3", Quickshell.shellDir + "/floating_mode.py", "floating", "auto"])
+    }
+
     PanelWindow {
         id: bar
 

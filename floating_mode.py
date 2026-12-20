@@ -2,6 +2,7 @@
 import json, os, socket, subprocess, sys, time
 
 mode = sys.argv[1] if len(sys.argv) > 1 else "floating"
+no_restore = (len(sys.argv) > 2 and sys.argv[2] == "auto")
 
 log = "/tmp/opencode/floating_mode.log"
 try:
@@ -59,8 +60,8 @@ for c in clients:
         count += 1
         time.sleep(0.05)
 
-# restore focus
-if focused:
+# restore focus (skip in auto mode so newly opened windows keep focus)
+if focused and not no_restore:
     try:
         send(f'dispatch hl.dsp.focus({{window = "address:{focused}"}})')
     except Exception:
