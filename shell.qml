@@ -1026,6 +1026,7 @@ ShellRoot {
             const hyprLayout = (config.layoutMode === "scrolling") ? "scrolling" : "dwindle";
             Quickshell.execDetached(["python3", "-c", "import os,re,sys; nl=sys.argv[1]; p=os.path.expanduser('~/.config/hypr/hyprland.lua'); s=open(p).read(); open(p,'w').write(re.sub(r'layout\\s*=\\s*\"[^\"]*\"', 'layout = \"'+nl+'\"', s, count=1))", hyprLayout]);
             Quickshell.execDetached(["hyprctl", "keyword", "general:layout", hyprLayout]);
+            Quickshell.execDetached(["python3", Quickshell.shellDir + "/floating_mode.py", config.layoutMode]);
         }
 
         function activateRow() {
@@ -2003,23 +2004,25 @@ ShellRoot {
 
         visible: config.layoutMode === "floating" && !sessionLock.locked
         color: "transparent"
-        exclusiveZone: 58
+        exclusiveZone: 48
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        WlrLayershell.namespace: "quickshell-dock"
 
         anchors {
             bottom: true
             left: true
             right: true
         }
-        implicitHeight: (config.barPosition === "bottom") ? 110 : 74
+        implicitHeight: (config.barPosition === "bottom") ? 92 : 60
 
         Rectangle {
             id: dockBg
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
-            anchors.bottomMargin: (config.barPosition === "bottom") ? 44 : 8
-            height: 58
-            width: Math.min(parent.width - 40, dockRow.implicitWidth + 28)
-            radius: 18
+            anchors.bottomMargin: (config.barPosition === "bottom") ? 40 : 6
+            height: 48
+            width: Math.min(parent.width - 40, dockRow.implicitWidth + 24)
+            radius: 14
             color: config.palette.panelBgAlpha
             border.width: 1
             border.color: config.palette.border
@@ -2051,8 +2054,8 @@ ShellRoot {
                             return "";
                         }
 
-                        width: 44
-                        height: 48
+                        width: 40
+                        height: 42
 
                         Rectangle {
                             anchors.fill: parent
@@ -2064,9 +2067,9 @@ ShellRoot {
                             id: dockIcon
                             anchors.horizontalCenter: parent.horizontalCenter
                             anchors.top: parent.top
-                            anchors.topMargin: 6
-                            width: 30
-                            height: 30
+                            anchors.topMargin: 5
+                            width: 24
+                            height: 24
                             source: dockItem.iconSource
                             sourceSize.width: 30
                             sourceSize.height: 30
@@ -2079,12 +2082,12 @@ ShellRoot {
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
                             anchors.top: parent.top
-                            anchors.topMargin: 10
+                            anchors.topMargin: 8
                             visible: dockIcon.status !== Image.Ready
                             text: String(dockItem.appClass || "?").charAt(0).toUpperCase()
                             color: config.palette.fg
                             font.family: config.fontFamily
-                            font.pixelSize: 16
+                            font.pixelSize: 14
                             font.weight: Font.DemiBold
                         }
 
