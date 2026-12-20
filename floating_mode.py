@@ -1,7 +1,14 @@
 #!/usr/bin/env python3
-import json, os, socket, subprocess, sys
+import json, os, socket, subprocess, sys, time
 
 mode = sys.argv[1] if len(sys.argv) > 1 else "floating"
+
+log = "/tmp/opencode/floating_mode.log"
+try:
+    with open(log, "a") as f:
+        f.write(f"\n{time.time()} mode={mode}\n")
+except Exception:
+    pass
 
 sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")
 rt = os.environ.get("XDG_RUNTIME_DIR")
@@ -20,10 +27,22 @@ def send(msg):
 try:
     out = subprocess.check_output(["hyprctl", "clients", "-j"], text=True)
     clients = json.loads(out)
-except Exception:
+except Exception as e:
+    try:
+        with open(log, "a") as f: f.write(f"  err clients: {e}\n")
+    except Exception:
+        pass
     clients = []
 
 want_float = mode == "floating"
+count = 0
+
+# remember focused window
+focused = None
+try:
+    focused = json.loads(subprocess.check_output(["hyprctl", "activewindow", "-j"], text=True)).get("address")
+except Exception:
+    pass
 
 for c in clients:
     addr = c.get("address")
@@ -34,4 +53,20 @@ for c in clients:
         continue
     if want_float != floating:
         send(f'dispatch hl.dsp.focus({{window = "address:{addr}"}})')
+        time.sleep(0.02)
         send('dispatch hl.dsp.window.float({action = "toggle"})')
+        count += 1
+        time.sleep(0.05)
+
+# restore focus
+if focused:
+    try:
+        send(f'dispatch hl.dsp.focus({{window = "address:{focused}"}})')
+    except Exception:
+        pass
+
+try:
+    with open(log, "a") as f:
+        f.write(f"  toggled={count} total={len(clients)}\n")
+except Exception:
+    pass
