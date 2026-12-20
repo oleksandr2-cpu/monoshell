@@ -2070,11 +2070,24 @@ ShellRoot {
                             anchors.topMargin: 5
                             width: 24
                             height: 24
-                            source: Quickshell.iconPath(dockItem.iconName || "", "application-x-executable")
+                            source: Quickshell.iconPath(dockItem.iconName || dockItem.appClass.toLowerCase() || "", true)
                             sourceSize: Qt.size(24, 24)
                             fillMode: Image.PreserveAspectFit
                             smooth: true
                             asynchronous: true
+                            visible: status === Image.Ready
+                        }
+
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.top: parent.top
+                            anchors.topMargin: 8
+                            visible: dockIcon.status !== Image.Ready
+                            text: String(dockItem.appClass || "?").charAt(0).toUpperCase()
+                            color: config.palette.fg
+                            font.family: config.fontFamily
+                            font.pixelSize: 14
+                            font.weight: Font.DemiBold
                         }
 
                         Rectangle {
