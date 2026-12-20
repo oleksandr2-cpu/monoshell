@@ -1044,12 +1044,19 @@ ShellRoot {
             const modes = ["scrolling", "dwindle", "floating"];
             let i = modes.indexOf(config.layoutMode);
             if (i < 0) i = 0;
+            const prev = config.layoutMode;
             config.layoutMode = modes[(i + 1) % modes.length];
             config.save();
-            const hyprLayout = (config.layoutMode === "scrolling") ? "scrolling" : "dwindle";
-            Quickshell.execDetached(["python3", "-c", "import os,re,sys; nl=sys.argv[1]; p=os.path.expanduser('~/.config/hypr/hyprland.lua'); s=open(p).read(); open(p,'w').write(re.sub(r'layout\\s*=\\s*\"[^\"]*\"', 'layout = \"'+nl+'\"', s, count=1))", hyprLayout]);
-            Quickshell.execDetached(["hyprctl", "keyword", "general:layout", hyprLayout]);
-            Quickshell.execDetached(["python3", Quickshell.shellDir + "/floating_mode.py", config.layoutMode]);
+
+            if (config.layoutMode === "floating") {
+                // Keep current Hyprland layout; just float windows.
+                Quickshell.execDetached(["python3", Quickshell.shellDir + "/floating_mode.py", "floating"]);
+            } else {
+                const hyprLayout = config.layoutMode;
+                Quickshell.execDetached(["python3", "-c", "import os,re,sys; nl=sys.argv[1]; p=os.path.expanduser('~/.config/hypr/hyprland.lua'); s=open(p).read(); open(p,'w').write(re.sub(r'layout\\s*=\\s*\"[^\"]*\"', 'layout = \"'+nl+'\"', s, count=1))", hyprLayout]);
+                Quickshell.execDetached(["hyprctl", "keyword", "general:layout", hyprLayout]);
+                Quickshell.execDetached(["python3", Quickshell.shellDir + "/floating_mode.py", "tiling"]);
+            }
         }
 
         function activateRow() {
