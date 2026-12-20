@@ -10,8 +10,7 @@ Includes:
 - **Setup wizard** — first-run wizard to pick language, theme, bar position, wallpaper colors, and wallpapers folder (can be re-opened from Settings).
 - **Bar position** — place the bar on top, bottom, left, or right (configurable in Settings / Setup wizard).
 - **Windows overview** — Niri-inspired overview overlay showing open windows; click to focus (toggle via bar button or `qs ipc call overview toggle`).
-- **Layout switch** — switch between `scrolling`, `dwindle`, and `floating` (dock mode) from Settings.
-- **Dock** — macOS-like themed dock (shown in floating mode), uses monoshell colorschemes.
+- **Scrolling layout** — monoshell is configured for Hyprland scrolling layout.
 - **Keybinds menu** — bar button opens a menu listing Hyprland binds from `~/.config/hypr/hyprland.lua`; select a bind, press Enter, press a new combo to update it (auto-applies + reloads Hyprland).
 - **Settings** — built-in settings overlay (font, clock on/off, language, theme, wallpaper colors, setup wizard), saved to `~/.config/quickshell/monoshell.json`.
 

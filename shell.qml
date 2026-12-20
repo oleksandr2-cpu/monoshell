@@ -35,13 +35,6 @@ ShellRoot {
         onTriggered: windowClassProc.running = true
     }
 
-    Timer {
-        interval: 1500
-        running: config.layoutMode === "floating"
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: Quickshell.execDetached(["python3", Quickshell.shellDir + "/floating_mode.py", "floating", "auto"])
-    }
 
     PanelWindow {
         id: bar
@@ -81,7 +74,6 @@ ShellRoot {
             property string wallpaperDir: Quickshell.env("HOME") + "/Pictures/Wallpapers"
             property bool setupCompleted: false
             property string barPosition: "top" // top, bottom, left, right
-            property string layoutMode: "scrolling" // scrolling, dwindle, floating
             property string kbLauncher: "Super+D"
             property string kbWallpaper: "Super+W"
             property string kbLock: "Super+L"
@@ -126,7 +118,7 @@ ShellRoot {
                       wallpaperColors: "Wallpaper colors",
                       wallpaperPath: "Wallpaper folder",
                       barPosition: "Bar position", posTop: "Top", posBottom: "Bottom", posLeft: "Left", posRight: "Right",
-                      layout: "Layout", overview: "Overview",
+                      overview: "Overview",
                       setupWizard: "Setup wizard", runSetupWizard: "Run setup wizard",
                       keybinds: "Keybinds", keybindsHint: "Enter to change   Esc close", pressKey: "Press keys...", apply: "Apply",
                       setupTitle: "Welcome to monoshell", setupSubtitle: "Choose your basic settings. You can change them later in Settings.",
@@ -260,7 +252,6 @@ ShellRoot {
                     wallpaperDir: wallpaperDir,
                     setupCompleted: setupCompleted,
                     barPosition: barPosition,
-                    layoutMode: layoutMode,
                     kbLauncher: kbLauncher,
                     kbWallpaper: kbWallpaper,
                     kbLock: kbLock
@@ -280,7 +271,6 @@ ShellRoot {
                     if (typeof o.wallpaperDir === "string" && o.wallpaperDir.length > 0) wallpaperDir = o.wallpaperDir;
                     if (typeof o.setupCompleted === "boolean") setupCompleted = o.setupCompleted;
                     if (typeof o.barPosition === "string" && ["top","bottom","left","right"].indexOf(o.barPosition) !== -1) barPosition = o.barPosition;
-                    if (typeof o.layoutMode === "string" && ["scrolling","dwindle","floating"].indexOf(o.layoutMode) !== -1) layoutMode = o.layoutMode;
                     if (typeof o.kbLauncher === "string" && o.kbLauncher.length > 0) kbLauncher = o.kbLauncher;
                     if (typeof o.kbWallpaper === "string" && o.kbWallpaper.length > 0) kbWallpaper = o.kbWallpaper;
                     if (typeof o.kbLock === "string" && o.kbLock.length > 0) kbLock = o.kbLock;
@@ -1048,24 +1038,6 @@ ShellRoot {
             Quickshell.execDetached(["sh", "-c", "nohup sh -c 'sleep 0.4; pkill -x qs; sleep 0.2; exec qs -n' >/tmp/opencode/quickshell-restart.log 2>&1 &"]);
         }
 
-        function toggleLayoutMode() {
-            const modes = ["scrolling", "dwindle", "floating"];
-            let i = modes.indexOf(config.layoutMode);
-            if (i < 0) i = 0;
-            const prev = config.layoutMode;
-            config.layoutMode = modes[(i + 1) % modes.length];
-            config.save();
-
-            if (config.layoutMode === "floating") {
-                // Keep current Hyprland layout; just float windows.
-                Quickshell.execDetached(["python3", Quickshell.shellDir + "/floating_mode.py", "floating"]);
-            } else {
-                const hyprLayout = config.layoutMode;
-                Quickshell.execDetached(["python3", "-c", "import os,re,sys; nl=sys.argv[1]; p=os.path.expanduser('~/.config/hypr/hyprland.lua'); s=open(p).read(); open(p,'w').write(re.sub(r'layout\\s*=\\s*\"[^\"]*\"', 'layout = \"'+nl+'\"', s, count=1))", hyprLayout]);
-                Quickshell.execDetached(["hyprctl", "keyword", "general:layout", hyprLayout]);
-                Quickshell.execDetached(["python3", Quickshell.shellDir + "/floating_mode.py", "tiling"]);
-            }
-        }
 
         function activateRow() {
             if (currentIndex === 0) cycleFont(1);
@@ -1074,8 +1046,7 @@ ShellRoot {
             else if (currentIndex === 3) cycleTheme(1);
             else if (currentIndex === 4) toggleWallpaperColors();
             else if (currentIndex === 5) cycleBarPosition(1);
-            else if (currentIndex === 6) toggleLayoutMode();
-            else if (currentIndex === 7) { hideMenu(); setupWizard.open(); }
+            else if (currentIndex === 6) { hideMenu(); setupWizard.open(); }
         }
 
         function adjustRow(dir) {
@@ -1085,8 +1056,7 @@ ShellRoot {
             else if (currentIndex === 3) cycleTheme(dir);
             else if (currentIndex === 4) toggleWallpaperColors();
             else if (currentIndex === 5) cycleBarPosition(dir);
-            else if (currentIndex === 6) toggleLayoutMode();
-            else if (currentIndex === 7) { hideMenu(); setupWizard.open(); }
+            else if (currentIndex === 6) { hideMenu(); setupWizard.open(); }
         }
 
         Timer { id: settingsTimer; interval: 50; onTriggered: settingsBox.forceActiveFocus() }
@@ -1133,7 +1103,6 @@ ShellRoot {
                         { label: config.t.theme, value: config.palette.name },
                         { label: config.t.wallpaperColors, value: config.adaptToWallpaperColors ? config.t.on : config.t.off },
                         { label: config.t.barPosition, value: ({top: config.t.posTop, bottom: config.t.posBottom, left: config.t.posLeft, right: config.t.posRight})[config.barPosition] || config.t.posTop },
-                        { label: config.t.layout, value: config.layoutMode },
                         { label: config.t.setupWizard, value: config.t.runSetupWizard }
                     ]
 
@@ -2033,153 +2002,6 @@ ShellRoot {
         }
     }
 
-    PanelWindow {
-        id: dock
-
-        visible: config.layoutMode === "floating" && !sessionLock.locked
-        color: "transparent"
-        exclusiveZone: 0
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-        WlrLayershell.namespace: "quickshell-dock"
-
-        anchors {
-            bottom: true
-            left: true
-            right: true
-        }
-        implicitHeight: dockRevealed ? ((config.barPosition === "bottom") ? 92 : 60) : 6
-
-        property bool dockRevealed: dockHover.hovered || dockHideTimer.running
-
-        Timer {
-            id: dockHideTimer
-            interval: 350
-            repeat: false
-        }
-
-        HoverHandler {
-            id: dockHover
-            onHoveredChanged: {
-                if (hovered) dockHideTimer.stop();
-                else dockHideTimer.restart();
-            }
-        }
-
-        Rectangle {
-            id: dockBg
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: dock.dockRevealed ? ((config.barPosition === "bottom") ? 40 : 6) : -20
-            height: 48
-            width: Math.min(parent.width - 40, dockRow.implicitWidth + 24)
-            radius: 14
-            color: config.palette.panelBg
-            border.width: 1
-            border.color: config.palette.border
-            opacity: dock.dockRevealed ? 1 : 0
-            enabled: dock.dockRevealed
-
-            Behavior on opacity { NumberAnimation { duration: 140 } }
-            Behavior on anchors.bottomMargin { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
-
-            Row {
-                id: dockRow
-                anchors.centerIn: parent
-                spacing: 8
-
-                Repeater {
-                    model: Hyprland.toplevels.values
-
-                    delegate: Item {
-                        id: dockItem
-                        required property var modelData
-                        readonly property bool isActive: modelData.activated
-                        readonly property string addrKey: String(modelData.address || "").toLowerCase().replace("0x", "")
-                        readonly property string appClass: String(root.windowClassByAddress[addrKey] || "")
-                        readonly property var matchedEntry: {
-                            const cls = appClass.toLowerCase();
-                            if (!cls) return null;
-                            const apps = DesktopEntries.applications.values || [];
-                            for (let i = 0; i < apps.length; i++) {
-                                const a = apps[i];
-                                const id = String(a.id || "").toLowerCase().replace(".desktop", "");
-                                const icon = String(a.icon || "");
-                                if (!icon) continue;
-                                if (id === cls || id.startsWith(cls) || cls.startsWith(id)) return a;
-                            }
-                            // try heuristic lookup
-                            try {
-                                const h = DesktopEntries.heuristicLookup(appClass);
-                                if (h && h.icon) return h;
-                            } catch (e) {}
-                            return null;
-                        }
-                        readonly property string iconName: (matchedEntry && matchedEntry.icon) ? matchedEntry.icon : appClass
-
-                        width: 40
-                        height: 42
-
-                        Rectangle {
-                            anchors.fill: parent
-                            radius: 10
-                            color: dockMouse.containsMouse ? config.palette.hover : (isActive ? config.palette.sel : "transparent")
-                        }
-
-                        Image {
-                            id: dockIcon
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            anchors.top: parent.top
-                            anchors.topMargin: 5
-                            width: 24
-                            height: 24
-                            source: Quickshell.iconPath(dockItem.iconName || "", "application-x-executable")
-                            sourceSize: Qt.size(24, 24)
-                            fillMode: Image.PreserveAspectFit
-                            smooth: true
-                        }
-
-                        Rectangle {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            anchors.bottom: parent.bottom
-                            anchors.bottomMargin: 3
-                            width: isActive ? 14 : 4
-                            height: 4
-                            radius: 2
-                            color: isActive ? config.palette.fg : config.palette.dim
-                            visible: true
-                        }                        Rectangle {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            anchors.bottom: parent.bottom
-                            anchors.bottomMargin: 3
-                            width: isActive ? 14 : 4
-                            height: 4
-                            radius: 2
-                            color: isActive ? config.palette.fg : config.palette.dim
-                            visible: true
-                        }                        Rectangle {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            anchors.bottom: parent.bottom
-                            anchors.bottomMargin: 3
-                            width: isActive ? 14 : 4
-                            height: 4
-                            radius: 2
-                            color: isActive ? config.palette.fg : config.palette.dim
-                            visible: true
-                        }
-
-                        MouseArea {
-                            id: dockMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: Quickshell.execDetached(["python3", Quickshell.shellDir + "/focus_window.py", String(dockItem.modelData.address || "")])
-                        }
-                    }
-                }
-            }
-        }
-    }
-
     IpcHandler {
         target: "lock"
         function lock(): void { lockController.lock(); }
@@ -2196,8 +2018,4 @@ ShellRoot {
         function hide(): void { overview.hideOverview(); }
     }
 
-    IpcHandler {
-        target: "layout"
-        function toggle(): void { settingsMenu.toggleLayoutMode(); }
-    }
 }
