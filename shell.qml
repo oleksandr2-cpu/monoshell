@@ -1008,6 +1008,7 @@ ShellRoot {
         readonly property var fontOptions: [
             "JetBrainsMono Nerd Font",
             "Iosevka Nerd Font",
+            "Departure Mono",
             "FiraCode Nerd Font",
             "Hack Nerd Font",
             "monospace"

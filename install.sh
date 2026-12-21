@@ -21,6 +21,11 @@ if [[ ! -f "$SRC_DIR/pam/password.conf" ]]; then
   exit 1
 fi
 
+if [[ ! -f "$SRC_DIR/fonts/DepartureMono-Regular.otf" ]]; then
+  echo "error: missing fonts/DepartureMono-Regular.otf in $SRC_DIR" >&2
+  exit 1
+fi
+
 mkdir -p "$DEST_DIR"
 
 # Back up existing files that would be overwritten.
@@ -50,6 +55,15 @@ mkdir -p "$DEST_DIR/pam"
 install -m 0644 "$SRC_DIR/pam/password.conf" "$DEST_DIR/pam/password.conf"
 
 echo "Installed monoshell to: $DEST_DIR"
+
+# Bundle Departure Mono so it is available in Settings -> Font.
+FONT_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/fonts"
+mkdir -p "$FONT_DIR"
+install -m 0644 "$SRC_DIR/fonts/DepartureMono-Regular.otf" "$FONT_DIR/DepartureMono-Regular.otf"
+if command -v fc-cache >/dev/null 2>&1; then
+  fc-cache -f "$FONT_DIR" >/dev/null 2>&1 || true
+fi
+echo "Installed Departure Mono font to: $FONT_DIR"
 
 # Optional: add Hyprland autostart + keybinds.
 add_hyprland_binds() {

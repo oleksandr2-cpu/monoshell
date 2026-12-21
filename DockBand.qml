@@ -313,7 +313,7 @@ Item {
             width: Math.min(implicitWidth, band.labelMaxWidth - band.labelPad)
             elide: Text.ElideRight
             text: label.appName
-            color: band.theme.onSurface
+            color: "#ffffff"
             font.family: band.theme.fontFamily
             font.pixelSize: 11
             font.weight: Font.DemiBold
