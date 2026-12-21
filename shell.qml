@@ -1009,6 +1009,8 @@ ShellRoot {
             "JetBrainsMono Nerd Font",
             "Iosevka Nerd Font",
             "Departure Mono",
+            "Hasklug Nerd Font Mono",
+            "Maple Mono NF",
             "FiraCode Nerd Font",
             "Hack Nerd Font",
             "monospace"

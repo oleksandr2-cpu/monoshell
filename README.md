@@ -96,14 +96,14 @@ hyprctl reload
 - `LockSurface.qml` — lock screen UI (clock, password input, wallpaper backdrop)
 - `pam/password.conf` — PAM service config used by the lock screen
 - `launcher_art.txt` — ASCII art shown in the launcher
-- `fonts/` — bundled Departure Mono font (SIL OFL 1.1), installed to `~/.local/share/fonts/` by `install.sh`
+- `fonts/` — bundled fonts (Departure Mono, Hasklug Nerd Font Mono, Maple Mono NF; SIL OFL 1.1), installed to `~/.local/share/fonts/` by `install.sh`
 - `install.sh` — installer script (copies shell files into `~/.config/quickshell/`)
 
 ## Settings
 
 Open settings from the gear button in the bar. Available options:
 
-- **Font** — cycle between JetBrainsMono Nerd Font, Iosevka Nerd Font, Departure Mono (bundled and installed automatically), FiraCode Nerd Font, Hack Nerd Font, monospace
+- **Font** — cycle between JetBrainsMono Nerd Font, Iosevka Nerd Font, Departure Mono (bundled), Hasklug Nerd Font Mono (bundled), Maple Mono NF (bundled), FiraCode Nerd Font, Hack Nerd Font, monospace
 - **Clock** — show/hide clock in the bar
 - **Language** — English, Ukrainian (`uk`), Polish (`pl`)
 - **Theme** — Matte Black, Gruvbox Dark, Catppuccin Mocha, Rose Pine (applies to bar, launcher, settings, power menu, wallpaper switcher).
