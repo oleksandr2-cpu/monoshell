@@ -5,7 +5,8 @@ import QtQuick.Effects
 
 // Rail and ledger draw one plate behind the whole app run; every other dock
 // style leaves this empty. Ported from Ryoku's DockBackdrop.qml and themed via
-// DockTheme.
+// DockTheme. Rail keeps its square outer corners and rounded inner corners,
+// outlined on every side so the sheet reads as one continuous rail.
 Item {
     id: backdrop
 
@@ -32,7 +33,7 @@ Item {
         id: plate
         anchors.fill: parent
         color: backdrop.band.theme.surfaceContainer
-        border.width: backdrop.ledger ? 1 : 0
+        border.width: 1
         border.color: backdrop.band.hairline
         topLeftRadius:     backdrop.ledger ? backdrop.r : ((backdrop.outerBottom || backdrop.outerRight) ? backdrop.r : 0)
         topRightRadius:    backdrop.ledger ? backdrop.r : ((backdrop.outerBottom || backdrop.outerLeft) ? backdrop.r : 0)
@@ -41,7 +42,7 @@ Item {
 
         RectangularShadow {
             anchors.fill: parent
-            radius: parent.radius
+            radius: backdrop.r
             blur: 12
             spread: 0
             offset: backdrop.horizontal
@@ -53,13 +54,4 @@ Item {
         }
     }
 
-    // Rail's single hairline rule along the inner edge (no box border).
-    Rectangle {
-        visible: backdrop.style === "rail"
-        color: backdrop.band.hairline
-        width: backdrop.horizontal ? parent.width : 1
-        height: backdrop.horizontal ? 1 : parent.height
-        x: backdrop.horizontal ? 0 : (backdrop.outerLeft ? parent.width - 1 : 0)
-        y: backdrop.horizontal ? (backdrop.outerTop ? parent.height - 1 : 0) : 0
-    }
 }
