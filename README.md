@@ -10,7 +10,7 @@ Includes:
 - **Setup wizard** — first-run wizard to pick language, theme, bar position, wallpaper colors, and wallpapers folder (can be re-opened from Settings).
 - **Bar position** — place the bar on top, bottom, left, or right (configurable in Settings / Setup wizard).
 - **Windows overview** — Niri-inspired overview overlay showing open windows; click to focus (toggle via bar button or `qs ipc call overview toggle`).
-- **Scrolling layout** — monoshell is configured for Hyprland scrolling layout.
+- **Layout switch** — toggle between Hyprland `scrolling` and `dwindle` from Settings; updates `~/.config/hypr/hyprland.lua` and reloads.
 - **Dock** — Ryoku-inspired auto-hiding dock: hover magnification, name labels, per-window running dots (bar for 4+ windows), active tint, launch bounce, left-click focus/launch, middle-click new instance, right-click pin/unpin. Pinned apps stay in the dock and launch on click; always auto-hides and reveals only on hover at the bottom edge.
 - **Keybinds menu** — bar button opens a menu listing Hyprland binds from `~/.config/hypr/hyprland.lua`; select a bind, press Enter, press a new combo to update it (auto-applies + reloads Hyprland).
 - **Settings** — built-in settings overlay (font, clock on/off, language, theme, wallpaper colors, setup wizard), saved to `~/.config/quickshell/monoshell.json`.

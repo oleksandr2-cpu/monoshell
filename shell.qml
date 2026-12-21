@@ -86,6 +86,7 @@ ShellRoot {
             property bool setupCompleted: false
             property var pinnedDockApps: [] // [{desktopId, name, icon}]
             property string barPosition: "top" // top, bottom, left, right
+            property string layoutMode: "scrolling" // scrolling, dwindle
             property string kbLauncher: "Super+D"
             property string kbWallpaper: "Super+W"
             property string kbLock: "Super+L"
@@ -130,7 +131,7 @@ ShellRoot {
                       wallpaperColors: "Wallpaper colors",
                       wallpaperPath: "Wallpaper folder",
                       barPosition: "Bar position", posTop: "Top", posBottom: "Bottom", posLeft: "Left", posRight: "Right",
-                      overview: "Overview",
+                      layout: "Layout", overview: "Overview",
                       setupWizard: "Setup wizard", runSetupWizard: "Run setup wizard",
                       keybinds: "Keybinds", keybindsHint: "Enter to change   Esc close", pressKey: "Press keys...", apply: "Apply",
                       setupTitle: "Welcome to monoshell", setupSubtitle: "Choose your basic settings. You can change them later in Settings.",
@@ -265,6 +266,7 @@ ShellRoot {
                     setupCompleted: setupCompleted,
                     pinnedDockApps: pinnedDockApps,
                     barPosition: barPosition,
+                    layoutMode: layoutMode,
                     kbLauncher: kbLauncher,
                     kbWallpaper: kbWallpaper,
                     kbLock: kbLock
@@ -285,6 +287,7 @@ ShellRoot {
                     if (typeof o.setupCompleted === "boolean") setupCompleted = o.setupCompleted;
                     if (Array.isArray(o.pinnedDockApps)) pinnedDockApps = o.pinnedDockApps;
                     if (typeof o.barPosition === "string" && ["top","bottom","left","right"].indexOf(o.barPosition) !== -1) barPosition = o.barPosition;
+                    if (typeof o.layoutMode === "string" && ["scrolling","dwindle"].indexOf(o.layoutMode) !== -1) layoutMode = o.layoutMode;
                     if (typeof o.kbLauncher === "string" && o.kbLauncher.length > 0) kbLauncher = o.kbLauncher;
                     if (typeof o.kbWallpaper === "string" && o.kbWallpaper.length > 0) kbWallpaper = o.kbWallpaper;
                     if (typeof o.kbLock === "string" && o.kbLock.length > 0) kbLock = o.kbLock;
@@ -1053,6 +1056,14 @@ ShellRoot {
         }
 
 
+        function cycleLayout() {
+            config.layoutMode = (config.layoutMode === "scrolling") ? "dwindle" : "scrolling";
+            config.save();
+            const nl = config.layoutMode;
+            Quickshell.execDetached(["python3", "-c", "import os,re,sys; nl=sys.argv[1]; p=os.path.expanduser('~/.config/hypr/hyprland.lua'); s=open(p).read(); open(p,'w').write(re.sub(r'layout\\s*=\\s*\"[^\"]*\"', 'layout = \"'+nl+'\"', s, count=1))", nl]);
+            Quickshell.execDetached(["hyprctl", "reload"]);
+        }
+
         function activateRow() {
             if (currentIndex === 0) cycleFont(1);
             else if (currentIndex === 1) toggleClock();
@@ -1060,7 +1071,8 @@ ShellRoot {
             else if (currentIndex === 3) cycleTheme(1);
             else if (currentIndex === 4) toggleWallpaperColors();
             else if (currentIndex === 5) cycleBarPosition(1);
-            else if (currentIndex === 6) { hideMenu(); setupWizard.open(); }
+            else if (currentIndex === 6) cycleLayout();
+            else if (currentIndex === 7) { hideMenu(); setupWizard.open(); }
         }
 
         function adjustRow(dir) {
@@ -1070,7 +1082,8 @@ ShellRoot {
             else if (currentIndex === 3) cycleTheme(dir);
             else if (currentIndex === 4) toggleWallpaperColors();
             else if (currentIndex === 5) cycleBarPosition(dir);
-            else if (currentIndex === 6) { hideMenu(); setupWizard.open(); }
+            else if (currentIndex === 6) cycleLayout();
+            else if (currentIndex === 7) { hideMenu(); setupWizard.open(); }
         }
 
         Timer { id: settingsTimer; interval: 50; onTriggered: settingsBox.forceActiveFocus() }
@@ -1088,7 +1101,7 @@ ShellRoot {
 
             Keys.onPressed: (event) => {
                 if (event.key === Qt.Key_Escape) { settingsMenu.hideMenu(); event.accepted = true; }
-                else if (event.key === Qt.Key_Down || event.key === Qt.Key_J) { settingsMenu.currentIndex = Math.min(settingsMenu.currentIndex + 1, 7); event.accepted = true; }
+                else if (event.key === Qt.Key_Down || event.key === Qt.Key_J) { settingsMenu.currentIndex = Math.min(settingsMenu.currentIndex + 1, 8); event.accepted = true; }
                 else if (event.key === Qt.Key_Up || event.key === Qt.Key_K) { settingsMenu.currentIndex = Math.max(settingsMenu.currentIndex - 1, 0); event.accepted = true; }
                 else if (event.key === Qt.Key_Right || event.key === Qt.Key_L || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) { settingsMenu.adjustRow(1); event.accepted = true; }
                 else if (event.key === Qt.Key_Left || event.key === Qt.Key_H) { settingsMenu.adjustRow(-1); event.accepted = true; }
@@ -1117,6 +1130,7 @@ ShellRoot {
                         { label: config.t.theme, value: config.palette.name },
                         { label: config.t.wallpaperColors, value: config.adaptToWallpaperColors ? config.t.on : config.t.off },
                         { label: config.t.barPosition, value: ({top: config.t.posTop, bottom: config.t.posBottom, left: config.t.posLeft, right: config.t.posRight})[config.barPosition] || config.t.posTop },
+                        { label: config.t.layout, value: config.layoutMode },
                         { label: config.t.setupWizard, value: config.t.runSetupWizard }
                     ]
 
@@ -2427,6 +2441,11 @@ ShellRoot {
         function toggle(): void { overview.toggle(); }
         function show(): void { overview.showOverview(); }
         function hide(): void { overview.hideOverview(); }
+    }
+
+    IpcHandler {
+        target: "layout"
+        function toggle(): void { settingsMenu.cycleLayout(); }
     }
 
 }
