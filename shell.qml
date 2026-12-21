@@ -2031,7 +2031,7 @@ ShellRoot {
             left: true
             right: true
         }
-        implicitHeight: revealed ? 102 : 6
+        implicitHeight: revealed ? 102 : 4
 
         readonly property real baseSize: 46
         readonly property real iconSize: 30
@@ -2251,14 +2251,16 @@ ShellRoot {
             id: dockBand
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
-            anchors.bottomMargin: dock.revealed ? dock.edgeGap : -14
+            anchors.bottomMargin: dock.revealed ? dock.edgeGap : -(dock.baseSize + 24)
             height: dock.baseSize
             width: dockRow.implicitWidth + 20
             radius: 16
             color: config.palette.panelBg
             border.width: 1
             border.color: config.palette.border
+            opacity: dock.revealed ? 1 : 0
 
+            Behavior on opacity { NumberAnimation { duration: 120 } }
             Behavior on anchors.bottomMargin { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
 
             Row {
