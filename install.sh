@@ -6,7 +6,7 @@ set -euo pipefail
 
 SRC_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 DEST_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell"
-FILES=(shell.qml Launcher.qml WallpaperSwitcher.qml LockContext.qml LockSurface.qml launcher_art.txt keybinds_helper.py focus_window.py bar_icon.png)
+FILES=(shell.qml Launcher.qml WallpaperSwitcher.qml LockContext.qml LockSurface.qml DockTheme.qml DockService.qml DockSurface.qml DockBand.qml DockItem.qml DockItemChrome.qml DockBackdrop.qml DockMenu.qml DockMenuOverlay.qml launcher_art.txt keybinds_helper.py focus_window.py close_window.py bar_icon.png)
 BACKUP_DIR="$DEST_DIR/backup-$(date +%Y%m%d-%H%M%S)"
 
 for f in "${FILES[@]}"; do

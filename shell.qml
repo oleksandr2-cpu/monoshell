@@ -26,7 +26,7 @@ ShellRoot {
 
     Process {
         id: windowClassProc
-        command: ["sh", "-c", "hyprctl clients -j 2>/dev/null | python3 -c \"import sys,json,subprocess; d=json.load(sys.stdin); a={'clients':{c.get('address','').lower().replace('0x',''):{'c':c.get('class',''),'f':c.get('fullscreen',0),'w':(c.get('workspace') or {}).get('id',0)} for c in d if c.get('mapped') and not c.get('hidden')}}; aw=json.loads(subprocess.check_output(['hyprctl','activewindow','-j']) or '{}'); a['active']=str(aw.get('address','') or '').lower().replace('0x',''); print(json.dumps(a))\""]
+        command: ["sh", "-c", "hyprctl clients -j 2>/dev/null | python3 -c \"import sys,json,subprocess; d=json.load(sys.stdin); a={'clients':{c.get('address','').lower().replace('0x',''):{'c':c.get('class',''),'f':c.get('fullscreen',0),'w':(c.get('workspace') or {}).get('id',0),'wn':(c.get('workspace') or {}).get('name',''),'p':c.get('pid',0),'t':c.get('title','')} for c in d if c.get('mapped') and not c.get('hidden')}}; aw=json.loads(subprocess.check_output(['hyprctl','activewindow','-j']) or '{}'); a['active']=str(aw.get('address','') or '').lower().replace('0x',''); print(json.dumps(a))\""]
         stdout: SplitParser {
             onRead: data => {
                 try {
@@ -87,6 +87,8 @@ ShellRoot {
             property var pinnedDockApps: [] // [{desktopId, name, icon}]
             property string barPosition: "top" // top, bottom, left, right
             property string layoutMode: "scrolling" // scrolling, dwindle
+            property string dockStyle: "islands" // islands, rail, ledger, tanzaku, seal
+            property bool dockPinsConfigured: false
             property string kbLauncher: "Super+D"
             property string kbWallpaper: "Super+W"
             property string kbLock: "Super+L"
@@ -131,7 +133,8 @@ ShellRoot {
                       wallpaperColors: "Wallpaper colors",
                       wallpaperPath: "Wallpaper folder",
                       barPosition: "Bar position", posTop: "Top", posBottom: "Bottom", posLeft: "Left", posRight: "Right",
-                      layout: "Layout", overview: "Overview",
+                      layout: "Layout", overview: "Overview", dockStyle: "Dock style",
+                      dockOpen: "Open", dockNewWindow: "New window", dockPin: "Pin", dockUnpin: "Unpin", dockClose: "Close",
                       setupWizard: "Setup wizard", runSetupWizard: "Run setup wizard",
                       keybinds: "Keybinds", keybindsHint: "Enter to change   Esc close", pressKey: "Press keys...", apply: "Apply",
                       setupTitle: "Welcome to monoshell", setupSubtitle: "Choose your basic settings. You can change them later in Settings.",
@@ -148,7 +151,8 @@ ShellRoot {
                       wallpaperColors: "Кольори шпалер",
                       wallpaperPath: "Папка шпалер",
                       barPosition: "Позиція панелі", posTop: "Зверху", posBottom: "Знизу", posLeft: "Ліворуч", posRight: "Праворуч",
-                      layout: "Розкладка", overview: "Огляд вікон",
+                      layout: "Розкладка", overview: "Огляд вікон", dockStyle: "Стиль дока",
+                      dockOpen: "Відкрити", dockNewWindow: "Нове вікно", dockPin: "Закріпити", dockUnpin: "Відкріпити", dockClose: "Закрити",
                       setupWizard: "Майстер налаштування", runSetupWizard: "Запустити майстер",
                       keybinds: "Клавіші", keybindsHint: "Enter змінити   Esc закрити", pressKey: "Натисніть клавіші...", apply: "Застосувати",
                       setupTitle: "Вітаємо в monoshell", setupSubtitle: "Оберіть базові налаштування. Пізніше їх можна змінити в Налаштуваннях.",
@@ -165,7 +169,8 @@ ShellRoot {
                       wallpaperColors: "Kolory tapety",
                       wallpaperPath: "Folder tapet",
                       barPosition: "Pozycja paska", posTop: "Góra", posBottom: "Dół", posLeft: "Lewo", posRight: "Prawo",
-                      layout: "Układ", overview: "Przegląd okien",
+                      layout: "Układ", overview: "Przegląd okien", dockStyle: "Styl docka",
+                      dockOpen: "Otwórz", dockNewWindow: "Nowe okno", dockPin: "Przypnij", dockUnpin: "Odepnij", dockClose: "Zamknij",
                       setupWizard: "Kreator konfiguracji", runSetupWizard: "Uruchom kreator",
                       keybinds: "Skróty klawiszowe", keybindsHint: "Enter zmień   Esc zamknij", pressKey: "Naciśnij klawisze...", apply: "Zastosuj",
                       setupTitle: "Witamy w monoshell", setupSubtitle: "Wybierz podstawowe ustawienia. Możesz je później zmienić w Ustawieniach.",
@@ -267,6 +272,8 @@ ShellRoot {
                     pinnedDockApps: pinnedDockApps,
                     barPosition: barPosition,
                     layoutMode: layoutMode,
+                    dockStyle: dockStyle,
+                    dockPinsConfigured: dockPinsConfigured,
                     kbLauncher: kbLauncher,
                     kbWallpaper: kbWallpaper,
                     kbLock: kbLock
@@ -288,6 +295,8 @@ ShellRoot {
                     if (Array.isArray(o.pinnedDockApps)) pinnedDockApps = o.pinnedDockApps;
                     if (typeof o.barPosition === "string" && ["top","bottom","left","right"].indexOf(o.barPosition) !== -1) barPosition = o.barPosition;
                     if (typeof o.layoutMode === "string" && ["scrolling","dwindle"].indexOf(o.layoutMode) !== -1) layoutMode = o.layoutMode;
+                    if (typeof o.dockStyle === "string" && ["islands","rail","ledger","tanzaku","seal"].indexOf(o.dockStyle) !== -1) dockStyle = o.dockStyle;
+                    if (typeof o.dockPinsConfigured === "boolean") dockPinsConfigured = o.dockPinsConfigured;
                     if (typeof o.kbLauncher === "string" && o.kbLauncher.length > 0) kbLauncher = o.kbLauncher;
                     if (typeof o.kbWallpaper === "string" && o.kbWallpaper.length > 0) kbWallpaper = o.kbWallpaper;
                     if (typeof o.kbLock === "string" && o.kbLock.length > 0) kbLock = o.kbLock;
@@ -347,6 +356,17 @@ ShellRoot {
             readonly property color sel: config.palette.sel
             readonly property color borderStrong: config.palette.borderStrong
             readonly property string font: config.fontFamily
+        }
+
+        DockTheme {
+            id: dockTheme
+            config: config
+        }
+
+        DockService {
+            id: dockService
+            config: config
+            winState: root
         }
 
         SystemClock {
@@ -1064,6 +1084,15 @@ ShellRoot {
             Quickshell.execDetached(["hyprctl", "reload"]);
         }
 
+        function cycleDockStyle(dir) {
+            const opts = ["islands", "rail", "ledger", "tanzaku", "seal"];
+            let i = opts.indexOf(config.dockStyle);
+            if (i < 0) i = 0;
+            i = (i + dir + opts.length) % opts.length;
+            config.dockStyle = opts[i];
+            config.save();
+        }
+
         function activateRow() {
             if (currentIndex === 0) cycleFont(1);
             else if (currentIndex === 1) toggleClock();
@@ -1072,7 +1101,8 @@ ShellRoot {
             else if (currentIndex === 4) toggleWallpaperColors();
             else if (currentIndex === 5) cycleBarPosition(1);
             else if (currentIndex === 6) cycleLayout();
-            else if (currentIndex === 7) { hideMenu(); setupWizard.open(); }
+            else if (currentIndex === 7) cycleDockStyle(1);
+            else if (currentIndex === 8) { hideMenu(); setupWizard.open(); }
         }
 
         function adjustRow(dir) {
@@ -1083,7 +1113,8 @@ ShellRoot {
             else if (currentIndex === 4) toggleWallpaperColors();
             else if (currentIndex === 5) cycleBarPosition(dir);
             else if (currentIndex === 6) cycleLayout();
-            else if (currentIndex === 7) { hideMenu(); setupWizard.open(); }
+            else if (currentIndex === 7) cycleDockStyle(dir);
+            else if (currentIndex === 8) { hideMenu(); setupWizard.open(); }
         }
 
         Timer { id: settingsTimer; interval: 50; onTriggered: settingsBox.forceActiveFocus() }
@@ -1131,6 +1162,7 @@ ShellRoot {
                         { label: config.t.wallpaperColors, value: config.adaptToWallpaperColors ? config.t.on : config.t.off },
                         { label: config.t.barPosition, value: ({top: config.t.posTop, bottom: config.t.posBottom, left: config.t.posLeft, right: config.t.posRight})[config.barPosition] || config.t.posTop },
                         { label: config.t.layout, value: config.layoutMode },
+                        { label: config.t.dockStyle, value: ({islands:"Islands", rail:"Rail", ledger:"Ledger", tanzaku:"Tanzaku", seal:"Seal"})[config.dockStyle] || config.dockStyle },
                         { label: config.t.setupWizard, value: config.t.runSetupWizard }
                     ]
 
@@ -2031,400 +2063,17 @@ ShellRoot {
     }
 
 
-    PanelWindow {
+    DockSurface {
         id: dock
+        service: dockService
+        theme: dockTheme
+        enabled: !sessionLock.locked
+    }
 
-        visible: !sessionLock.locked
-        color: "transparent"
-        exclusiveZone: 0
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-        WlrLayershell.namespace: "quickshell-dock"
-
-        anchors {
-            bottom: true
-            left: true
-            right: true
-        }
-        implicitHeight: revealed ? 102 : 4
-
-        readonly property real baseSize: 46
-        readonly property real iconSize: 30
-        readonly property real slotGap: 10
-        readonly property real edgeGap: 6
-        readonly property real maxScale: 1.35
-        readonly property real reach: (baseSize + slotGap) * 1.9
-
-        property real cursorX: -99999
-        property bool rowHovered: false
-        property int hoverIndex: -1
-        property bool labelReady: false
-        property bool hidePending: false
-
-        readonly property bool pointerInside: rootHover.hovered
-        readonly property bool revealed: pointerInside || hidePending
-
-        onPointerInsideChanged: {
-            if (pointerInside) {
-                hideTimer.stop();
-                hidePending = false;
-            } else {
-                hidePending = true;
-                hideTimer.restart();
-            }
-        }
-
-        Timer {
-            id: hideTimer
-            interval: 400
-            repeat: false
-            onTriggered: dock.hidePending = false
-        }
-
-        Timer {
-            id: labelTimer
-            interval: 420
-            repeat: false
-            onTriggered: dock.labelReady = true
-        }
-
-        onHoverIndexChanged: {
-            labelReady = false;
-            if (hoverIndex >= 0) labelTimer.restart();
-            else labelTimer.stop();
-        }
-
-        HoverHandler {
-            id: rootHover
-        }
-
-        property var dockModel: []
-        property string dockModelKey: ""
-
-        Timer {
-            interval: 700
-            running: true
-            repeat: true
-            triggeredOnStart: true
-            onTriggered: dock.refreshModel()
-        }
-
-        function runningMap() {
-            const info = root.windowInfo || {};
-            const map = {};
-            for (const k in info) {
-                const c = info[k] || {};
-                const cls = String(c.c || "");
-                if (!cls) continue;
-                if (!map[cls]) map[cls] = { count: 0, addrs: [], active: false };
-                map[cls].count += 1;
-                map[cls].addrs.push(k);
-                if (root.activeWindowKey === k) map[cls].active = true;
-            }
-            return map;
-        }
-
-        function findDesktopEntry(appClass) {
-            const cls = String(appClass || "").toLowerCase();
-            if (!cls) return null;
-            const apps = DesktopEntries.applications.values || [];
-            for (let i = 0; i < apps.length; i++) {
-                const a = apps[i];
-                const id = String(a.id || "").toLowerCase().replace(".desktop", "");
-                if (!id) continue;
-                if (id === cls || id.startsWith(cls) || cls.startsWith(id)) return a;
-            }
-            try {
-                const h = DesktopEntries.heuristicLookup(appClass);
-                if (h) return h;
-            } catch (e) {}
-            return null;
-        }
-
-        function buildItems() {
-            const map = runningMap();
-            const pinned = config.pinnedDockApps || [];
-            const items = [];
-            const usedClasses = {};
-
-            for (let i = 0; i < pinned.length; i++) {
-                const p = pinned[i] || {};
-                const cls = String(p.appClass || p.desktopId || "");
-                const key = cls.toLowerCase();
-                if (!key) continue;
-                let run = map[cls] || null;
-                if (!run) {
-                    for (const k in map) {
-                        if (k.toLowerCase() === key) { run = map[k]; break; }
-                    }
-                }
-                const de = findDesktopEntry(cls);
-                items.push({
-                    pinned: true,
-                    desktopId: String(p.desktopId || ""),
-                    appClass: cls,
-                    name: String(p.name || (de && de.name) || cls),
-                    iconName: String(p.icon || (de && de.icon) || cls),
-                    count: run ? run.count : 0,
-                    active: run ? run.active : false,
-                    address: (run && run.addrs.length) ? run.addrs[0] : ""
-                });
-                usedClasses[key] = true;
-            }
-
-            for (const cls in map) {
-                if (usedClasses[cls.toLowerCase()]) continue;
-                const run = map[cls];
-                const de = findDesktopEntry(cls);
-                items.push({
-                    pinned: false,
-                    desktopId: de && de.id ? String(de.id) : "",
-                    appClass: cls,
-                    name: de && de.name ? String(de.name) : cls,
-                    iconName: (de && de.icon) ? String(de.icon) : cls,
-                    count: run.count,
-                    active: run.active,
-                    address: run.addrs.length ? run.addrs[0] : ""
-                });
-            }
-            return items;
-        }
-
-        function refreshModel() {
-            const items = buildItems();
-            const key = JSON.stringify(items.map(it => [it.pinned, it.appClass, it.desktopId, it.count, it.active, it.address, it.name, it.iconName]));
-            if (key !== dockModelKey) {
-                dockModelKey = key;
-                dockModel = items;
-            }
-        }
-
-        function togglePin(item) {
-            const pinned = (config.pinnedDockApps || []).slice();
-            const id = String(item.appClass || item.desktopId || "").toLowerCase();
-            let idx = -1;
-            for (let i = 0; i < pinned.length; i++) {
-                const p = pinned[i] || {};
-                const pid = String(p.appClass || p.desktopId || "").toLowerCase();
-                if (pid && pid === id) { idx = i; break; }
-            }
-            if (idx >= 0) pinned.splice(idx, 1);
-            else pinned.push({
-                desktopId: String(item.desktopId || ""),
-                appClass: String(item.appClass || ""),
-                name: String(item.name || ""),
-                icon: String(item.iconName || "")
-            });
-            config.pinnedDockApps = pinned;
-            config.save();
-            dockModelKey = "";
-            refreshModel();
-        }
-
-        function launchItem(item) {
-            const desktopId = String(item.desktopId || "");
-            if (desktopId !== "") {
-                const id = desktopId.replace(".desktop", "");
-                Quickshell.execDetached(["sh", "-c", "cd \"$HOME\" && exec gtk-launch '" + id + "'"]);
-                return;
-            }
-            const appClass = String(item.appClass || "");
-            if (appClass !== "") Quickshell.execDetached(["sh", "-c", "cd \"$HOME\" && exec " + appClass]);
-        }
-
-        function activateItem(item) {
-            if (!item) return;
-            if ((item.count || 0) > 0 && item.address) {
-                Quickshell.execDetached(["python3", Quickshell.shellDir + "/focus_window.py", String(item.address)]);
-            } else {
-                launchItem(item);
-            }
-        }
-
-        Rectangle {
-            id: dockBand
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: dock.revealed ? dock.edgeGap : -(dock.baseSize + 24)
-            height: dock.baseSize
-            width: dockRow.implicitWidth + 20
-            radius: 16
-            color: config.palette.panelBg
-            border.width: 1
-            border.color: config.palette.border
-            opacity: dock.revealed ? 1 : 0
-
-            Behavior on opacity { NumberAnimation { duration: 120 } }
-            Behavior on anchors.bottomMargin { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
-
-            Row {
-                id: dockRow
-                anchors.centerIn: parent
-                spacing: dock.slotGap
-
-                HoverHandler {
-                    id: rowHover
-                    onHoveredChanged: {
-                        dock.rowHovered = hovered;
-                        if (!hovered) dock.cursorX = -99999;
-                    }
-                    onPointChanged: dock.cursorX = point.position.x
-                }
-
-                Repeater {
-                    model: dock.dockModel
-
-                    delegate: Item {
-                        id: slot
-                        required property var modelData
-                        required property int index
-                        readonly property var item: modelData
-                        readonly property bool isActive: !!item.active
-                        readonly property bool isRunning: (item.count || 0) > 0
-                        readonly property real centerX: slot.x + slot.width / 2
-                        readonly property real mag: {
-                            if (!dock.rowHovered) return 1;
-                            const t = Math.max(0, 1 - Math.abs(centerX - dock.cursorX) / dock.reach);
-                            return 1 + (dock.maxScale - 1) * t * t;
-                        }
-                        property real bounce: 1
-
-                        width: dock.baseSize
-                        height: dock.baseSize
-
-                        function launchBounce() {
-                            bounceAnim.restart();
-                        }
-
-                        SequentialAnimation {
-                            id: bounceAnim
-                            NumberAnimation { target: slot; property: "bounce"; to: 1.18; duration: 140; easing.type: Easing.OutBack }
-                            NumberAnimation { target: slot; property: "bounce"; to: 1.0; duration: 160; easing.type: Easing.OutBack }
-                        }
-
-                        Item {
-                            id: content
-                            anchors.fill: parent
-                            transform: [
-                                Scale {
-                                    origin.x: content.width / 2
-                                    origin.y: content.height
-                                    xScale: slot.mag
-                                    yScale: slot.mag
-                                    Behavior on xScale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-                                    Behavior on yScale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-                                },
-                                Scale {
-                                    origin.x: content.width / 2
-                                    origin.y: content.height
-                                    xScale: slot.bounce
-                                    yScale: slot.bounce
-                                }
-                            ]
-
-                            Rectangle {
-                                anchors.fill: parent
-                                anchors.margins: 1
-                                radius: 12
-                                color: slot.isActive ? config.palette.sel : (slotHover.hovered ? config.palette.hover : "transparent")
-                                border.width: slot.isActive ? 1 : 0
-                                border.color: config.palette.border
-                            }
-
-                            Image {
-                                id: dockIcon
-                                anchors.centerIn: parent
-                                width: dock.iconSize
-                                height: dock.iconSize
-                                source: Quickshell.iconPath(String(slot.item.iconName || slot.item.appClass || ""), "application-x-executable")
-                                sourceSize.width: Math.round(dock.iconSize * dock.maxScale)
-                                sourceSize.height: Math.round(dock.iconSize * dock.maxScale)
-                                fillMode: Image.PreserveAspectFit
-                                smooth: true
-                                asynchronous: true
-                            }
-
-                            Row {
-                                visible: slot.item.count >= 1 && slot.item.count <= 3
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                anchors.bottom: parent.bottom
-                                anchors.bottomMargin: 3
-                                spacing: 3
-                                Repeater {
-                                    model: Math.min(3, slot.item.count || 0)
-                                    delegate: Rectangle {
-                                        width: 4
-                                        height: 4
-                                        radius: 2
-                                        color: slot.isActive ? config.palette.fg : config.palette.dim
-                                    }
-                                }
-                            }
-
-                            Rectangle {
-                                visible: slot.item.count >= 4
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                anchors.bottom: parent.bottom
-                                anchors.bottomMargin: 3
-                                width: 14
-                                height: 4
-                                radius: 2
-                                color: slot.isActive ? config.palette.fg : config.palette.dim
-                            }
-                        }
-
-                        HoverHandler {
-                            id: slotHover
-                            onHoveredChanged: {
-                                if (hovered) dock.hoverIndex = slot.index;
-                                else if (dock.hoverIndex === slot.index) dock.hoverIndex = -1;
-                            }
-                        }
-
-                        MouseArea {
-                            id: slotMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: (mouse) => {
-                                if (mouse.button === Qt.RightButton) {
-                                    dock.togglePin(slot.item);
-                                } else if (mouse.button === Qt.MiddleButton) {
-                                    dock.launchItem(slot.item);
-                                    slot.launchBounce();
-                                } else {
-                                    if (!slot.isRunning) slot.launchBounce();
-                                    dock.activateItem(slot.item);
-                                }
-                            }
-                        }
-
-                        Rectangle {
-                            visible: dock.hoverIndex === slot.index && dock.labelReady
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            anchors.bottom: parent.top
-                            anchors.bottomMargin: 22
-                            width: labelText.implicitWidth + 14
-                            height: 22
-                            radius: 6
-                            color: config.palette.panelBg
-                            border.width: 1
-                            border.color: config.palette.border
-                            z: 200
-
-                            Text {
-                                id: labelText
-                                anchors.centerIn: parent
-                                text: String(slot.item.name || slot.item.appClass || "")
-                                color: config.palette.fg
-                                font.family: config.fontFamily
-                                font.pixelSize: 11
-                            }
-                        }
-                    }
-                }
-            }
-        }
+    DockMenuOverlay {
+        id: dockMenuOverlay
+        dock: dockService
+        theme: dockTheme
     }
 
     IpcHandler {

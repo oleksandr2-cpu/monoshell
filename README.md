@@ -11,9 +11,9 @@ Includes:
 - **Bar position** — place the bar on top, bottom, left, or right (configurable in Settings / Setup wizard).
 - **Windows overview** — Niri-inspired overview overlay showing open windows; click to focus (toggle via bar button or `qs ipc call overview toggle`).
 - **Layout switch** — toggle between Hyprland `scrolling` and `dwindle` from Settings; updates `~/.config/hypr/hyprland.lua` and reloads.
-- **Dock** — Ryoku-inspired auto-hiding dock: hover magnification, name labels, per-window running dots (bar for 4+ windows), active tint, launch bounce, left-click focus/launch, middle-click new instance, right-click pin/unpin. Pinned apps stay in the dock and launch on click; always auto-hides and reveals only on hover at the bottom edge.
+- **Dock** — ported Ryoku dock on the edge opposite the bar, fully themed from the active monoshell colourscheme (Matte Black, Gruvbox Dark, Catppuccin Mocha, Rose Pine, and wallpaper-derived palettes): cursor-tracked magnification, shared hover name label, per-window running indicators (3 dots, bar for 4+), active inversion, launch bounce, left-click focus/launch (cycles windows), middle-click new instance, right-click context menu (Open/New window, Pin/Unpin, Close), and drag-to-reorder pinned items. Pinned apps stay first with running-unpinned apps after a separator. Always auto-hides and reveals on pointer proximity at its screen edge; offers Ryoku dock styles (Islands, Rail, Ledger, Tanzaku, Seal) in Settings.
 - **Keybinds menu** — bar button opens a menu listing Hyprland binds from `~/.config/hypr/hyprland.lua`; select a bind, press Enter, press a new combo to update it (auto-applies + reloads Hyprland).
-- **Settings** — built-in settings overlay (font, clock on/off, language, theme, wallpaper colors, setup wizard), saved to `~/.config/quickshell/monoshell.json`.
+- **Settings** — built-in settings overlay (font, clock on/off, language, theme, wallpaper colors, bar position, layout, dock style, setup wizard), saved to `~/.config/quickshell/monoshell.json`.
 
 ## Preview
 
