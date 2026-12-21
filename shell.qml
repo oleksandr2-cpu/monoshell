@@ -2046,35 +2046,14 @@ ShellRoot {
         property bool labelReady: false
         property bool hidePending: false
 
-        readonly property bool anyFocused: root.activeWindowKey !== ""
-        readonly property int focusedWsId: {
-            try { return Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : -1; } catch (e) { return -1; }
-        }
-        readonly property bool workspaceEmpty: {
-            const ws = focusedWsId;
-            if (ws < 0) return false;
-            const info = root.windowInfo || {};
-            for (const k in info) {
-                if (Number(info[k].w) === ws) return false;
-            }
-            return true;
-        }
-        readonly property bool anyFullscreen: {
-            const info = root.windowInfo || {};
-            for (const k in info) {
-                if (Number(info[k].f) !== 0) return true;
-            }
-            return false;
-        }
         readonly property bool pointerInside: rootHover.hovered
-        readonly property bool autoReveal: !anyFullscreen && (!anyFocused || workspaceEmpty)
-        readonly property bool revealed: pointerInside || autoReveal || hidePending
+        readonly property bool revealed: pointerInside || hidePending
 
         onPointerInsideChanged: {
             if (pointerInside) {
                 hideTimer.stop();
                 hidePending = false;
-            } else if (!autoReveal) {
+            } else {
                 hidePending = true;
                 hideTimer.restart();
             }
