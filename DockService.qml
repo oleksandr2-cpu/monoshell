@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell
 
 // Shared dock model for monoshell: pins, running windows and actions, adapted
-// from Ryoku's dock service to monoshell's Hyprland window poll and config file.
+// from Ryoku's dock service to monoshell's compositor window state and config file.
 QtObject {
     id: service
 
@@ -237,7 +237,7 @@ QtObject {
 
     function focusAddress(addr) {
         if (!addr) return;
-        Quickshell.execDetached(["python3", Quickshell.shellDir + "/focus_window.py", String(addr)]);
+        Quickshell.execDetached(["python3", Quickshell.shellDir + "/wm_helper.py", "focus-window", String(addr)]);
     }
 
     function activate(className) {
@@ -267,7 +267,7 @@ QtObject {
         const list = service.clients;
         for (let i = 0; i < list.length; ++i) {
             if (service.sameApp(list[i].className, className)) {
-                Quickshell.execDetached(["python3", Quickshell.shellDir + "/close_window.py", String(list[i].address)]);
+                Quickshell.execDetached(["python3", Quickshell.shellDir + "/wm_helper.py", "close-window", String(list[i].address)]);
             }
         }
     }

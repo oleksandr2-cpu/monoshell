@@ -2,11 +2,28 @@
 import json, os, re, sys
 
 CFG = os.path.expanduser("~/.config/hypr/hyprland.lua")
+NIRI_CFG = os.path.expanduser("~/.config/niri/config.kdl")
+
+
+def is_niri():
+    niri_sock = os.environ.get("NIRI_SOCKET") or ""
+    hypr = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") or ""
+    if niri_sock and os.path.exists(niri_sock):
+        return True
+    if hypr:
+        return False
+    return bool(niri_sock)
+
+
+def cfg_path():
+    return NIRI_CFG if is_niri() else CFG
+
 
 def read():
-    if not os.path.exists(CFG):
+    path = cfg_path()
+    if not os.path.exists(path):
         return ""
-    return open(CFG).read()
+    return open(path, encoding="utf-8").read()
 
 def parse_binds(text):
     binds = []
@@ -90,8 +107,82 @@ def extract_action(block):
         return s
     return block[:60]
 
+def parse_niri_binds(text):
+    binds = []
+    in_binds = False
+    depth = 0
+    for raw in text.splitlines():
+        line = raw.rstrip("\r")
+        stripped = line.strip()
+        if not in_binds:
+            if re.match(r'^binds\s*\{', stripped):
+                in_binds = True
+                depth = stripped.count("{") - stripped.count("}")
+                if depth <= 0:
+                    in_binds = False
+            continue
+        if stripped.startswith("//"):
+            # Commented-out binds do not affect block depth.
+            continue
+        if stripped:
+            depth += stripped.count("{") - stripped.count("}")
+        if stripped and "{" in stripped:
+            m = re.match(r'^([^\s{}]+)\s+(.*?)\{\s*(.*?)\s*\}\s*$', stripped)
+            if m:
+                key = m.group(1)
+                action = re.sub(r'\s+', ' ', m.group(3).strip())
+                if action.endswith(";"):
+                    action = action[:-1].rstrip()
+                if len(action) > 70:
+                    action = action[:67] + "..."
+                binds.append({"key": key, "action": action, "block": line})
+        if depth <= 0:
+            in_binds = False
+    return binds
+
+
+def replace_niri_key(block, new_key):
+    parts = [p.strip() for p in new_key.split('+') if p.strip()]
+    out = []
+    for p in parts:
+        l = p.lower()
+        if l in ('super', 'mainmod', 'mod'):
+            out.append('Mod')
+        elif l in ('ctrl', 'control'):
+            out.append('Ctrl')
+        elif l == 'alt':
+            out.append('Alt')
+        elif l == 'shift':
+            out.append('Shift')
+        elif l in ('return', 'enter'):
+            out.append('Return')
+        elif l == 'escape':
+            out.append('Escape')
+        elif l == 'space':
+            out.append('Space')
+        elif l == 'tab':
+            out.append('Tab')
+        elif l == 'backspace':
+            out.append('BackSpace')
+        elif l in ('left', 'right', 'up', 'down'):
+            out.append(l.capitalize())
+        elif len(p) == 1:
+            out.append(p.upper())
+        else:
+            out.append(p if p.startswith('XF86') else p.capitalize())
+    new_key_str = '+'.join(out)
+    m = re.match(r'^(\s*)\S+', block)
+    if not m:
+        return block
+    return m.group(1) + new_key_str + block[m.end():]
+
+
 def cmd_list():
     text = read()
+    if is_niri():
+        binds = parse_niri_binds(text)
+        print(json.dumps([{"key": b["key"], "action": b["action"], "block": b["block"]} for b in binds], ensure_ascii=False))
+        return
     binds = parse_binds(text)
     # don't expose internal start/end to UI, but keep block for replacement
     out = []
@@ -160,13 +251,16 @@ def cmd_update():
     if old_block not in text:
         print(json.dumps({"ok": False, "error": "not found"}))
         return
-    new_block = replace_key_in_block(old_block, new_key)
+    if is_niri():
+        new_block = replace_niri_key(old_block, new_key)
+    else:
+        new_block = replace_key_in_block(old_block, new_key)
     if new_block == old_block:
         print(json.dumps({"ok": False, "error": "no change"}))
         return
     # replace only first occurrence
     new_text = text.replace(old_block, new_block, 1)
-    open(CFG,'w').write(new_text)
+    open(cfg_path(), "w", encoding="utf-8").write(new_text)
     print(json.dumps({"ok": True, "newBlock": new_block}))
 
 if __name__ == '__main__':

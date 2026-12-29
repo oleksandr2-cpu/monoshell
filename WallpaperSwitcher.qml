@@ -64,12 +64,8 @@ PanelWindow {
             return;
         root.currentWall = path;
         root.currentPath = path;
-        // Apply now and persist in hyprland.lua.
-        const safe = path.replace(/'/g, "'\\''");
-        Quickshell.execDetached(["sh", "-c",
-            "pkill -x swaybg; swaybg -i '" + safe + "' -m fill >/tmp/swaybg.log 2>&1 & " +
-            "sed -i \"s|swaybg .*\\\"|swaybg -i " + safe.replace(/\\/g, "\\\\").replace(/&/g, "\\&").replace(/\|/g, "\\|") + " -m fill\\\"|\" \"$HOME/.config/hypr/hyprland.lua\""
-        ]);
+        // Apply now and persist for the active compositor.
+        Quickshell.execDetached(["python3", Quickshell.shellDir + "/wallpaper_helper.py", "set", path]);
         if (cfg && cfg.adaptToWallpaperColors)
             cfg.extractWallpaperPalette(path);
         hideSwitcher();
@@ -83,7 +79,7 @@ PanelWindow {
 
     Process {
         id: detectCurrent
-        command: ["sh", "-c", "grep -oE 'swaybg -i [^ \"\x27]+' \"$HOME/.config/hypr/hyprland.lua\" 2>/dev/null | head -1 | awk '{print $3}' | sed 's#^~#'\"$HOME\"'#'"]
+        command: ["python3", Quickshell.shellDir + "/wallpaper_helper.py", "get"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const p = String(text || "").trim();

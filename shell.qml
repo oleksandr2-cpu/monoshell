@@ -1,10 +1,9 @@
-// Monochrome top bar for Hyprland.
-// Singletons used: Quickshell, Quickshell.Hyprland, Quickshell.Io,
-// Pipewire, UPower, SystemTray.
+// Monochrome top bar for Hyprland and niri.
+// Singletons used: Quickshell, Quickshell.Io, Quickshell.Wayland,
+// Pipewire, UPower, SystemTray. Compositor state comes from wm_helper.py.
 
 import QtQuick
 import Quickshell
-import Quickshell.Hyprland
 import Quickshell.Wayland
 import Quickshell.Io
 import Quickshell.Services.Pipewire
@@ -15,8 +14,9 @@ import Quickshell.Widgets
 ShellRoot {
     id: root
 
-    property var windowInfo: ({}) // addrKey -> { c: class, f: fullscreen, w: workspaceId }
+    property var windowInfo: ({}) // key -> { c: class, f: fullscreen, w: workspaceId, wn: workspaceName, p: pid, t: title }
     property string activeWindowKey: ""
+    property var workspaces: []
     readonly property var windowClassByAddress: {
         const out = {};
         const info = windowInfo || {};
@@ -24,26 +24,36 @@ ShellRoot {
         return out;
     }
 
+    function applyWmState(line) {
+        try {
+            const o = JSON.parse(line);
+            root.windowInfo = o.clients || {};
+            root.activeWindowKey = String(o.active || "");
+            root.workspaces = Array.isArray(o.workspaces) ? o.workspaces : [];
+        } catch (e) {}
+    }
+
+    function activateWorkspace(ws) {
+        if (!ws) return;
+        Quickshell.execDetached(["python3", Quickshell.shellDir + "/wm_helper.py", "focus-workspace", String(ws.ref ?? ws.id)]);
+    }
+
+    // Event-driven compositor state (Hyprland socket2 events or niri event-stream).
     Process {
-        id: windowClassProc
-        command: ["sh", "-c", "hyprctl clients -j 2>/dev/null | python3 -c \"import sys,json,subprocess; d=json.load(sys.stdin); a={'clients':{c.get('address','').lower().replace('0x',''):{'c':c.get('class',''),'f':c.get('fullscreen',0),'w':(c.get('workspace') or {}).get('id',0),'wn':(c.get('workspace') or {}).get('name',''),'p':c.get('pid',0),'t':c.get('title','')} for c in d if c.get('mapped') and not c.get('hidden')}}; aw=json.loads(subprocess.check_output(['hyprctl','activewindow','-j']) or '{}'); a['active']=str(aw.get('address','') or '').lower().replace('0x',''); print(json.dumps(a))\""]
+        id: wmWatch
+        command: ["python3", Quickshell.shellDir + "/wm_helper.py", "watch"]
+        running: true
         stdout: SplitParser {
-            onRead: data => {
-                try {
-                    const o = JSON.parse(data);
-                    root.windowInfo = o.clients || {};
-                    root.activeWindowKey = String(o.active || "");
-                } catch (e) {}
-            }
+            onRead: data => root.applyWmState(data)
         }
+        onExited: wmWatchRestart.restart()
     }
 
     Timer {
+        id: wmWatchRestart
         interval: 1000
-        running: true
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: windowClassProc.running = true
+        repeat: false
+        onTriggered: wmWatch.running = true
     }
 
 
@@ -92,6 +102,8 @@ ShellRoot {
             property string kbLauncher: "Super+D"
             property string kbWallpaper: "Super+W"
             property string kbLock: "Super+L"
+            readonly property string compositor: (Quickshell.env("NIRI_SOCKET") || "") ? "niri" : "hyprland"
+            readonly property bool isNiri: compositor === "niri"
 
             readonly property var themes: ({
                 matteBlack: {
@@ -183,15 +195,15 @@ ShellRoot {
             readonly property var t: locales[locale] || locales.en
 
             function currentWallpaperPath() {
-                // Ask hyprland config for the current swaybg image.
                 return "";
             }
 
             function extractWallpaperPalette(path) {
                 const explicit = String(path || "").replace(/'/g, "'\\''");
+                const helper = (Quickshell.shellDir + "/wallpaper_helper.py").replace(/'/g, "'\\''");
                 const cmd = "img='" + explicit + "'; " +
                     "if [ -z \"$img\" ] || [ ! -f \"$img\" ]; then " +
-                    "  img=$(sed -n \"s/.*swaybg -i \\([^ \\\"']*\\).*/\\1/p\" \"$HOME/.config/hypr/hyprland.lua\" 2>/dev/null | head -1 | sed \"s#^~#$HOME#\"); " +
+                    "  img=$(python3 '" + helper + "' get 2>/dev/null); " +
                     "fi; " +
                     "if [ -z \"$img\" ] || [ ! -f \"$img\" ]; then " +
                     "  img=$(find \"$HOME/Pictures/Wallpapers\" -type f \\( -name '*.jpg' -o -name '*.png' -o -name '*.jpeg' -o -name '*.webp' \\) | head -1); " +
@@ -374,56 +386,14 @@ ShellRoot {
             precision: SystemClock.Minutes
         }
 
-        // Hyprland's active window. Hyprland.activeToplevel is null until the
-        // first focus event after startup, so track it over the IPC socket and
-        // seed it with a one-shot query.
-        property string winClass: ""
-        property string winTitle: ""
-
-        Process {
-            id: activeWindowQuery
-            command: ["hyprctl", "activewindow", "-j"]
-            running: true
-
-            stdout: StdioCollector {
-                onStreamFinished: {
-                    try {
-                        const w = JSON.parse(text);
-                        if (w) {
-                            bar.winClass = w.class ?? "";
-                            bar.winTitle = w.title ?? "";
-                        }
-                    } catch (e) {
-                        console.log("activewindow parse failed:", e);
-                    }
-                }
-            }
+        // Active window class/title derived from the wm_helper state stream.
+        readonly property string winClass: {
+            const w = root.windowInfo[root.activeWindowKey];
+            return w ? String(w.c || "") : "";
         }
-
-        Socket {
-            path: `${Quickshell.env("XDG_RUNTIME_DIR")}/hypr/${Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE")}/.socket2.sock`
-            connected: true
-
-            parser: SplitParser {
-                onRead: msg => {
-                    if (msg.startsWith("activewindow>>")) {
-                        const payload = msg.slice("activewindow>>".length);
-                        const i = payload.indexOf(",");
-                        if (i === -1) {
-                            bar.winClass = "";
-                            bar.winTitle = "";
-                        } else {
-                            bar.winClass = payload.slice(0, i);
-                            bar.winTitle = payload.slice(i + 1);
-                        }
-                    } else if (msg.startsWith("windowtitle>>")) {
-                        const payload = msg.slice("windowtitle>>".length);
-                        const i = payload.indexOf(",");
-                        if (i !== -1)
-                            bar.winTitle = payload.slice(i + 1);
-                    }
-                }
-            }
+        readonly property string winTitle: {
+            const w = root.windowInfo[root.activeWindowKey];
+            return w ? String(w.t || "") : "";
         }
 
         // hairline along the bar edge
@@ -450,7 +420,7 @@ ShellRoot {
             spacing: 6
 
             Repeater {
-                model: Hyprland.workspaces
+                model: root.workspaces
 
                 delegate: Rectangle {
                     id: wsPill
@@ -463,15 +433,15 @@ ShellRoot {
                     radius: 4
                     color: modelData.focused ? theme.fg
                         : (wsMouse.containsMouse ? theme.hover
-                        : (modelData.toplevels.length > 0 ? theme.hover : "transparent"))
+                        : (modelData.windowCount > 0 ? theme.hover : "transparent"))
                     border.width: modelData.urgent ? 1 : 0
                     border.color: theme.fg
 
                     Text {
                         anchors.centerIn: parent
-                        text: wsPill.modelData.id
+                        text: wsPill.modelData.label
                         color: wsPill.modelData.focused ? theme.bg
-                            : (wsPill.modelData.toplevels.length > 0 ? theme.dim : theme.faint)
+                            : (wsPill.modelData.windowCount > 0 ? theme.dim : theme.faint)
                         font.family: theme.font
                         font.pixelSize: 10
                         font.weight: Font.Medium
@@ -482,7 +452,7 @@ ShellRoot {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: wsPill.modelData.activate()
+                        onClicked: root.activateWorkspace(wsPill.modelData)
                     }
                 }
             }
@@ -804,7 +774,7 @@ ShellRoot {
             spacing: 8
 
             Repeater {
-                model: Hyprland.workspaces
+                model: root.workspaces
                 delegate: Rectangle {
                     id: vwsPill
                     required property var modelData
@@ -814,19 +784,19 @@ ShellRoot {
                     radius: 4
                     color: modelData.focused ? theme.fg
                         : (vwsMouse.containsMouse ? theme.hover
-                        : (modelData.toplevels.length > 0 ? theme.hover : "transparent"))
+                        : (modelData.windowCount > 0 ? theme.hover : "transparent"))
                     border.width: modelData.urgent ? 1 : 0
                     border.color: theme.fg
                     Text {
                         anchors.centerIn: parent
-                        text: vwsPill.modelData.id
+                        text: vwsPill.modelData.label
                         color: vwsPill.modelData.focused ? theme.bg
-                            : (vwsPill.modelData.toplevels.length > 0 ? theme.dim : theme.faint)
+                            : (vwsPill.modelData.windowCount > 0 ? theme.dim : theme.faint)
                         font.family: theme.font
                         font.pixelSize: 10
                         font.weight: Font.Medium
                     }
-                    MouseArea { id: vwsMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: vwsPill.modelData.activate() }
+                    MouseArea { id: vwsMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.activateWorkspace(vwsPill.modelData) }
                 }
             }
         }
@@ -898,7 +868,9 @@ ShellRoot {
         property int currentIndex: 0
         readonly property var actions: [
             { label: config.t.lock,     action: "lock" },
-            { label: config.t.logout,   cmd: ["hyprctl", "dispatch", "hl.dsp.exit()"] },
+            { label: config.t.logout,   cmd: config.isNiri
+                ? ["niri", "msg", "action", "quit", "--skip-confirmation"]
+                : ["hyprctl", "dispatch", "hl.dsp.exit()"] },
             { label: config.t.reboot,   cmd: ["systemctl", "reboot"] },
             { label: config.t.shutdown, cmd: ["systemctl", "poweroff"] }
         ]
@@ -1075,11 +1047,12 @@ ShellRoot {
             i = (i + dir + positionOptions.length) % positionOptions.length;
             config.barPosition = positionOptions[i];
             config.save();
-            Quickshell.execDetached(["sh", "-c", "nohup sh -c 'sleep 0.4; pkill -x qs; sleep 0.2; exec qs -n' >/tmp/opencode/quickshell-restart.log 2>&1 &"]);
+            Quickshell.execDetached(["sh", "-c", "nohup sh -c 'sleep 0.4; pkill -x qs; sleep 0.2; exec qs -n' >/tmp/monoshell-restart.log 2>&1 &"]);
         }
 
 
         function cycleLayout() {
+            if (config.isNiri) return;
             config.layoutMode = (config.layoutMode === "scrolling") ? "dwindle" : "scrolling";
             config.save();
             const nl = config.layoutMode;
@@ -1096,28 +1069,50 @@ ShellRoot {
             config.save();
         }
 
+        readonly property var rows: {
+            const r = [
+                { id: "font", label: config.t.font, value: config.fontFamily },
+                { id: "clock", label: config.t.clock, value: config.showClock ? config.t.on : config.t.off },
+                { id: "language", label: config.t.language, value: ({en:"English", uk:"Українська", pl:"Polski"})[config.locale] || "English" },
+                { id: "theme", label: config.t.theme, value: config.palette.name },
+                { id: "wallpaperColors", label: config.t.wallpaperColors, value: config.adaptToWallpaperColors ? config.t.on : config.t.off },
+                { id: "barPosition", label: config.t.barPosition, value: ({top: config.t.posTop, bottom: config.t.posBottom, left: config.t.posLeft, right: config.t.posRight})[config.barPosition] || config.t.posTop }
+            ];
+            if (!config.isNiri)
+                r.push({ id: "layout", label: config.t.layout, value: config.layoutMode });
+            r.push({ id: "dockStyle", label: config.t.dockStyle, value: ({islands:"Islands", rail:"Rail", ledger:"Ledger", tanzaku:"Tanzaku", seal:"Seal"})[config.dockStyle] || config.dockStyle });
+            r.push({ id: "setupWizard", label: config.t.setupWizard, value: config.t.runSetupWizard });
+            return r;
+        }
+
+        function currentRowId() {
+            return (currentIndex >= 0 && currentIndex < rows.length) ? rows[currentIndex].id : "";
+        }
+
         function activateRow() {
-            if (currentIndex === 0) cycleFont(1);
-            else if (currentIndex === 1) toggleClock();
-            else if (currentIndex === 2) cycleLocale(1);
-            else if (currentIndex === 3) cycleTheme(1);
-            else if (currentIndex === 4) toggleWallpaperColors();
-            else if (currentIndex === 5) cycleBarPosition(1);
-            else if (currentIndex === 6) cycleLayout();
-            else if (currentIndex === 7) cycleDockStyle(1);
-            else if (currentIndex === 8) { hideMenu(); setupWizard.open(); }
+            const id = currentRowId();
+            if (id === "font") cycleFont(1);
+            else if (id === "clock") toggleClock();
+            else if (id === "language") cycleLocale(1);
+            else if (id === "theme") cycleTheme(1);
+            else if (id === "wallpaperColors") toggleWallpaperColors();
+            else if (id === "barPosition") cycleBarPosition(1);
+            else if (id === "layout") cycleLayout();
+            else if (id === "dockStyle") cycleDockStyle(1);
+            else if (id === "setupWizard") { hideMenu(); setupWizard.open(); }
         }
 
         function adjustRow(dir) {
-            if (currentIndex === 0) cycleFont(dir);
-            else if (currentIndex === 1) toggleClock();
-            else if (currentIndex === 2) cycleLocale(dir);
-            else if (currentIndex === 3) cycleTheme(dir);
-            else if (currentIndex === 4) toggleWallpaperColors();
-            else if (currentIndex === 5) cycleBarPosition(dir);
-            else if (currentIndex === 6) cycleLayout();
-            else if (currentIndex === 7) cycleDockStyle(dir);
-            else if (currentIndex === 8) { hideMenu(); setupWizard.open(); }
+            const id = currentRowId();
+            if (id === "font") cycleFont(dir);
+            else if (id === "clock") toggleClock();
+            else if (id === "language") cycleLocale(dir);
+            else if (id === "theme") cycleTheme(dir);
+            else if (id === "wallpaperColors") toggleWallpaperColors();
+            else if (id === "barPosition") cycleBarPosition(dir);
+            else if (id === "layout") cycleLayout();
+            else if (id === "dockStyle") cycleDockStyle(dir);
+            else if (id === "setupWizard") { hideMenu(); setupWizard.open(); }
         }
 
         Timer { id: settingsTimer; interval: 50; onTriggered: settingsBox.forceActiveFocus() }
@@ -1135,7 +1130,7 @@ ShellRoot {
 
             Keys.onPressed: (event) => {
                 if (event.key === Qt.Key_Escape) { settingsMenu.hideMenu(); event.accepted = true; }
-                else if (event.key === Qt.Key_Down || event.key === Qt.Key_J) { settingsMenu.currentIndex = Math.min(settingsMenu.currentIndex + 1, 8); event.accepted = true; }
+                else if (event.key === Qt.Key_Down || event.key === Qt.Key_J) { settingsMenu.currentIndex = Math.min(settingsMenu.currentIndex + 1, settingsMenu.rows.length - 1); event.accepted = true; }
                 else if (event.key === Qt.Key_Up || event.key === Qt.Key_K) { settingsMenu.currentIndex = Math.max(settingsMenu.currentIndex - 1, 0); event.accepted = true; }
                 else if (event.key === Qt.Key_Right || event.key === Qt.Key_L || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) { settingsMenu.adjustRow(1); event.accepted = true; }
                 else if (event.key === Qt.Key_Left || event.key === Qt.Key_H) { settingsMenu.adjustRow(-1); event.accepted = true; }
@@ -1157,17 +1152,7 @@ ShellRoot {
                 }
 
                 Repeater {
-                    model: [
-                        { label: config.t.font, value: config.fontFamily },
-                        { label: config.t.clock, value: config.showClock ? config.t.on : config.t.off },
-                        { label: config.t.language, value: ({en:"English", uk:"Українська", pl:"Polski"})[config.locale] || "English" },
-                        { label: config.t.theme, value: config.palette.name },
-                        { label: config.t.wallpaperColors, value: config.adaptToWallpaperColors ? config.t.on : config.t.off },
-                        { label: config.t.barPosition, value: ({top: config.t.posTop, bottom: config.t.posBottom, left: config.t.posLeft, right: config.t.posRight})[config.barPosition] || config.t.posTop },
-                        { label: config.t.layout, value: config.layoutMode },
-                        { label: config.t.dockStyle, value: ({islands:"Islands", rail:"Rail", ledger:"Ledger", tanzaku:"Tanzaku", seal:"Seal"})[config.dockStyle] || config.dockStyle },
-                        { label: config.t.setupWizard, value: config.t.runSetupWizard }
-                    ]
+                    model: settingsMenu.rows
 
                     delegate: Rectangle {
                         required property var modelData
@@ -1274,7 +1259,7 @@ ShellRoot {
             if (currentIndex < 0 || currentIndex >= bindModel.length) return;
             const item = bindModel[currentIndex];
             const payload = JSON.stringify({ oldBlock: item.block, newKey: newKey });
-            bindUpdater.command = ["sh", "-c", "printf '%s' " + JSON.stringify(payload) + " | python3 " + JSON.stringify(Quickshell.shellDir + "/keybinds_helper.py") + " update && hyprctl reload >/dev/null 2>&1 || true"];
+            bindUpdater.command = ["sh", "-c", "printf '%s' " + JSON.stringify(payload) + " | python3 " + JSON.stringify(Quickshell.shellDir + "/keybinds_helper.py") + " update && (hyprctl reload >/dev/null 2>&1 || niri msg action load-config-file >/dev/null 2>&1 || true)"];
             bindUpdater.running = false;
             bindUpdater.running = true;
         }
@@ -1454,7 +1439,7 @@ ShellRoot {
                 if (config.adaptToWallpaperColors) config.extractWallpaperPalette();
             }
         }
-        function finish() { close(true); Quickshell.execDetached(["sh", "-c", "nohup sh -c 'sleep 0.4; pkill -x qs; sleep 0.2; exec qs -n' >/tmp/opencode/quickshell-restart.log 2>&1 &"]); }
+        function finish() { close(true); Quickshell.execDetached(["sh", "-c", "nohup sh -c 'sleep 0.4; pkill -x qs; sleep 0.2; exec qs -n' >/tmp/monoshell-restart.log 2>&1 &"]); }
 
         function cycleLocale(dir) {
             const opts = ["en", "uk", "pl"];
@@ -1826,44 +1811,39 @@ ShellRoot {
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
         WlrLayershell.namespace: "quickshell-overview"
 
-        function showOverview() { shown = true; currentIndex = 0; loadWindows(); ovTimer.restart(); }
+        function showOverview() { currentIndex = 0; loadWindows(); shown = true; ovTimer.restart(); }
         function hideOverview() { shown = false; }
         function toggle() { if (shown) hideOverview(); else showOverview(); }
 
         function loadWindows() {
-            clientsProc.command = ["sh", "-c", "hyprctl clients -j 2>/dev/null"];
-            clientsProc.running = false;
-            clientsProc.running = true;
+            const info = root.windowInfo || {};
+            const wsLabel = {};
+            const wsList = root.workspaces || [];
+            for (let i = 0; i < wsList.length; i++) {
+                const w = wsList[i];
+                wsLabel[w.key] = String(w.label ?? w.name ?? "?");
+            }
+            const wins = [];
+            for (const key in info) {
+                const c = info[key];
+                if (!c) continue;
+                wins.push({
+                    address: key,
+                    title: c.t || "(untitled)",
+                    className: c.c || c.wn || "",
+                    workspace: wsLabel[c.w] ?? (c.wn || "?"),
+                    workspaceId: Number(c.w || 0)
+                });
+            }
+            wins.sort((a, b) => (a.workspaceId - b.workspaceId) || a.className.localeCompare(b.className));
+            windowsModel = wins;
+            if (currentIndex >= wins.length) currentIndex = Math.max(0, wins.length - 1);
         }
 
         function focusWindow(addr, wsId) {
             if (!addr) return;
             hideOverview();
-            Quickshell.execDetached(["python3", Quickshell.shellDir + "/focus_window.py", String(addr)]);
-        }
-
-        Process {
-            id: clientsProc
-            stdout: StdioCollector {
-                onStreamFinished: {
-                    try {
-                        const arr = JSON.parse(String(text || "[]"));
-                        const wins = arr.filter(w => w && w.mapped && !w.hidden).map(w => ({
-                            address: w.address || "",
-                            title: w.title || w.initialTitle || "(untitled)",
-                            className: w.class || w.initialClass || "",
-                            workspace: (w.workspace && w.workspace.name) ? w.workspace.name : "?",
-                            workspaceId: (w.workspace && w.workspace.id) ? w.workspace.id : 0
-                        }));
-                        wins.sort((a,b) => (a.workspaceId - b.workspaceId) || a.className.localeCompare(b.className));
-                        overview.windowsModel = wins;
-                        if (overview.currentIndex >= wins.length) overview.currentIndex = Math.max(0, wins.length - 1);
-                    } catch (e) {
-                        console.log("overview parse failed:", e);
-                        overview.windowsModel = [];
-                    }
-                }
-            }
+            Quickshell.execDetached(["python3", Quickshell.shellDir + "/wm_helper.py", "focus-window", String(addr)]);
         }
 
         Timer { id: ovTimer; interval: 50; onTriggered: ovBox.forceActiveFocus() }
@@ -2035,7 +2015,7 @@ ShellRoot {
 
     Process {
         id: lockWallpaperProc
-        command: ["sh", "-c", "sed -n \"s/.*swaybg -i \\([^ \\\"']*\\).*/\\1/p\" \"$HOME/.config/hypr/hyprland.lua\" 2>/dev/null | head -1 | sed \"s#^~#$HOME#\""]
+        command: ["python3", Quickshell.shellDir + "/wallpaper_helper.py", "get"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const p = String(text || "").trim();

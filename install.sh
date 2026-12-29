@@ -6,7 +6,7 @@ set -euo pipefail
 
 SRC_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 DEST_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell"
-FILES=(shell.qml Launcher.qml WallpaperSwitcher.qml LockContext.qml LockSurface.qml DockTheme.qml DockService.qml DockSurface.qml DockBand.qml DockItem.qml DockItemChrome.qml DockBackdrop.qml DockMenu.qml DockMenuOverlay.qml launcher_art.txt keybinds_helper.py focus_window.py close_window.py bar_icon.png)
+FILES=(shell.qml Launcher.qml WallpaperSwitcher.qml LockContext.qml LockSurface.qml DockTheme.qml DockService.qml DockSurface.qml DockBand.qml DockItem.qml DockItemChrome.qml DockBackdrop.qml DockMenu.qml DockMenuOverlay.qml launcher_art.txt keybinds_helper.py wm_helper.py wallpaper_helper.py bar_icon.png)
 BACKUP_DIR="$DEST_DIR/backup-$(date +%Y%m%d-%H%M%S)"
 
 for f in "${FILES[@]}"; do
@@ -208,6 +208,112 @@ CONF
 }
 
 add_hyprland_binds
+
+# Optional: add niri autostart + keybinds.
+add_niri_binds() {
+  local niri_conf="${XDG_CONFIG_HOME:-$HOME/.config}/niri/config.kdl"
+  if [[ ! -f "$niri_conf" ]]; then
+    echo "No niri config found; skipped adding niri keybinds."
+    return
+  fi
+  python3 - "$niri_conf" <<'PY'
+import re
+import shutil
+import sys
+import time
+
+path = sys.argv[1]
+try:
+    text = open(path, encoding="utf-8").read()
+except OSError:
+    sys.exit(0)
+
+lines = text.splitlines()
+changed = False
+
+# Top-level autostart.
+if "qs -n" not in text:
+    if lines and lines[-1].strip() != "":
+        lines.append("")
+    lines += ["// monoshell: autostart", 'spawn-sh-at-startup "qs -n"']
+    changed = True
+    print('Added autostart (qs -n) to ' + path)
+else:
+    print("Autostart already present in " + path)
+
+wanted = [
+    ("Mod+D", "launcher", "qs ipc call launcher toggle"),
+    ("Mod+W", "wallpaper", "qs ipc call wallpaper toggle"),
+    ("Mod+L", "lock", "qs ipc call lock lock"),
+    ("Mod+Tab", "overview", "qs ipc call overview toggle"),
+]
+
+start = None
+for i, ln in enumerate(lines):
+    if re.match(r'^\s*binds\s*\{', ln):
+        start = i
+        break
+
+existing = {}
+if start is not None:
+    depth = 0
+    for ln in lines[start:]:
+        s = ln.strip()
+        if not s or s.startswith("//"):
+            continue
+        depth += s.count("{") - s.count("}")
+        if "{" in s and depth >= 1:
+            tok = s.split()[0]
+            existing[tok] = s
+        if depth <= 0:
+            break
+
+insert_lines = []
+skipped = []
+added_names = []
+for key, name, cmd in wanted:
+    if any(cmd in ln for ln in lines):
+        continue
+    if key in existing:
+        skipped.append((key, existing[key], cmd))
+        continue
+    insert_lines.append('    ' + key + ' { spawn-sh "' + cmd + '"; }')
+    added_names.append(name)
+
+if insert_lines:
+    if start is None:
+        if lines and lines[-1].strip() != "":
+            lines.append("")
+        lines += ["binds {"] + insert_lines + ["}"]
+    else:
+        depth = 0
+        end = len(lines) - 1
+        for i in range(start, len(lines)):
+            s = lines[i].strip()
+            if not s or s.startswith("//"):
+                continue
+            depth += s.count("{") - s.count("}")
+            if depth <= 0:
+                end = i
+                break
+        lines[end:end] = insert_lines
+    changed = True
+    print("Added niri binds for: " + ", ".join(added_names))
+    print("Reload niri (niri msg action load-config-file) or log in again to apply.")
+
+for key, line, cmd in skipped:
+    print("Skipped " + key + " (already bound: " + line.strip() + ")")
+    print("  Replace it manually with: " + key + ' { spawn-sh "' + cmd + '"; }')
+
+if changed:
+    backup = path + ".bak-" + time.strftime("%Y%m%d-%H%M%S")
+    shutil.copy2(path, backup)
+    open(path, "w", encoding="utf-8").write("\n".join(lines) + "\n")
+    print("Backed up niri config to " + backup)
+PY
+}
+
+add_niri_binds
 
 echo
 echo "Run:"
