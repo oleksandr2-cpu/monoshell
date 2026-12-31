@@ -145,9 +145,9 @@ ShellRoot {
                 },
                 newYear: {
                     name: "New Year",
-                    bg: "#0b1020", panelBg: "#070b16", panelBgAlpha: "#0b1020f2",
-                    fg: "#fff4d6", text: "#eadcb8", dim: "#c4a96a", faint: "#7d6a45",
-                    hover: "#18223c", sel: "#25365c", border: "#5b4a2a", borderStrong: "#ffd166"
+                    bg: "#10281c", panelBg: "#0a1a12", panelBgAlpha: "#10281cf2",
+                    fg: "#fff5ec", text: "#e8f0e6", dim: "#b4d1b9", faint: "#5d7d67",
+                    hover: "#3b1518", sel: "#7f1d27", border: "#8f3039", borderStrong: "#ff5a66"
                 }
             })
 
@@ -465,7 +465,7 @@ ShellRoot {
                     width: visible ? 22 : 0
                     height: 18
                     radius: 4
-                    color: modelData.focused ? theme.fg
+                    color: modelData.focused ? theme.borderStrong
                         : (wsMouse.containsMouse ? theme.hover
                         : (modelData.windowCount > 0 ? theme.hover : "transparent"))
                     border.width: modelData.urgent ? 1 : 0
@@ -816,7 +816,7 @@ ShellRoot {
                     width: visible ? 22 : 0
                     height: 18
                     radius: 4
-                    color: modelData.focused ? theme.fg
+                    color: modelData.focused ? theme.borderStrong
                         : (vwsMouse.containsMouse ? theme.hover
                         : (modelData.windowCount > 0 ? theme.hover : "transparent"))
                     border.width: modelData.urgent ? 1 : 0
