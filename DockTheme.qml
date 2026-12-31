@@ -2,7 +2,7 @@ import QtQuick
 
 // Colour adapter between the Ryoku dock components and monoshell's palettes.
 // Every colour role is derived from config.palette, so the dock follows each
-// shipped colourscheme (Matte Black, Gruvbox Dark, Catppuccin Mocha, Rose Pine)
+// shipped colourscheme (Matte Black, Gruvbox Dark, Catppuccin Mocha, Rose Pine, New Year)
 // as well as the wallpaper-derived palette.
 QtObject {
     id: theme

@@ -90,6 +90,7 @@ ShellRoot {
             property bool showClock: true
             property string locale: "en"
             property string themeName: "matteBlack"
+            property var today: new Date()
             property bool adaptToWallpaperColors: false
             property var wallpaperPalette: null
             property string wallpaperDir: Quickshell.env("HOME") + "/Pictures/Wallpapers"
@@ -104,6 +105,18 @@ ShellRoot {
             property string kbLock: "Super+L"
             readonly property string compositor: (Quickshell.env("NIRI_SOCKET") || "") ? "niri" : "hyprland"
             readonly property bool isNiri: compositor === "niri"
+            readonly property bool newYearSeason: {
+                const d = today;
+                if (!d) return false;
+                const month = d.getMonth();
+                const day = d.getDate();
+                return (month === 11 && day === 31) || (month === 0 && day >= 1 && day <= 5);
+            }
+            readonly property var themeOptions: {
+                const list = ["matteBlack", "gruvboxDark", "catppuccinMocha", "rosePine"];
+                if (newYearSeason) list.push("newYear");
+                return list;
+            }
 
             readonly property var themes: ({
                 matteBlack: {
@@ -129,10 +142,17 @@ ShellRoot {
                     bg: "#191724", panelBg: "#1f1d2e", panelBgAlpha: "#191724f2",
                     fg: "#e0def4", text: "#e0def4", dim: "#908caa", faint: "#6e6a86",
                     hover: "#26233a", sel: "#403d52", border: "#403d52", borderStrong: "#e0def4"
+                },
+                newYear: {
+                    name: "New Year",
+                    bg: "#0b1020", panelBg: "#070b16", panelBgAlpha: "#0b1020f2",
+                    fg: "#fff4d6", text: "#eadcb8", dim: "#c4a96a", faint: "#7d6a45",
+                    hover: "#18223c", sel: "#25365c", border: "#5b4a2a", borderStrong: "#ffd166"
                 }
             })
 
-            readonly property var themePalette: themes[themeName] || themes.matteBlack
+            readonly property string effectiveThemeName: (themeName === "newYear" && !newYearSeason) ? "matteBlack" : themeName
+            readonly property var themePalette: themes[effectiveThemeName] || themes.matteBlack
             readonly property var palette: (adaptToWallpaperColors && wallpaperPalette) ? wallpaperPalette : themePalette
 
             readonly property var locales: ({
@@ -300,7 +320,7 @@ ShellRoot {
                     if (typeof o.fontFamily === "string" && o.fontFamily.length > 0) fontFamily = o.fontFamily;
                     if (typeof o.showClock === "boolean") showClock = o.showClock;
                     if (typeof o.locale === "string" && locales[o.locale]) locale = o.locale;
-                    if (typeof o.themeName === "string" && themes[o.themeName]) themeName = o.themeName;
+                    if (typeof o.themeName === "string" && themes[o.themeName] && (o.themeName !== "newYear" || newYearSeason)) themeName = o.themeName;
                     if (typeof o.adaptToWallpaperColors === "boolean") adaptToWallpaperColors = o.adaptToWallpaperColors;
                     if (typeof o.wallpaperDir === "string" && o.wallpaperDir.length > 0) wallpaperDir = o.wallpaperDir;
                     if (typeof o.setupCompleted === "boolean") setupCompleted = o.setupCompleted;
@@ -340,6 +360,20 @@ ShellRoot {
             onTriggered: {
                 if (!config.setupCompleted)
                     setupWizard.open();
+            }
+        }
+
+        Timer {
+            id: newYearSeasonTimer
+            interval: 60000
+            repeat: true
+            running: true
+            onTriggered: {
+                config.today = new Date();
+                if (config.themeName === "newYear" && !config.newYearSeason) {
+                    config.themeName = "matteBlack";
+                    config.save();
+                }
             }
         }
 
@@ -987,7 +1021,6 @@ ShellRoot {
             "Hack Nerd Font",
             "monospace"
         ]
-        readonly property var themeOptions: ["matteBlack", "gruvboxDark", "catppuccinMocha", "rosePine"]
         readonly property var positionOptions: ["top", "bottom", "left", "right"]
 
         visible: shown
@@ -1027,10 +1060,11 @@ ShellRoot {
         }
 
         function cycleTheme(dir) {
-            let i = themeOptions.indexOf(config.themeName);
+            const opts = config.themeOptions;
+            let i = opts.indexOf(config.effectiveThemeName);
             if (i < 0) i = 0;
-            i = (i + dir + themeOptions.length) % themeOptions.length;
-            config.themeName = themeOptions[i];
+            i = (i + dir + opts.length) % opts.length;
+            config.themeName = opts[i];
             config.save();
         }
 
@@ -1418,7 +1452,6 @@ ShellRoot {
 
         property bool shown: false
         property int currentIndex: 0
-        readonly property var themeOptions: ["matteBlack", "gruvboxDark", "catppuccinMocha", "rosePine"]
         readonly property var positionOptions: ["top", "bottom", "left", "right"]
 
         visible: shown
@@ -1449,10 +1482,11 @@ ShellRoot {
             config.locale = opts[i];
         }
         function cycleTheme(dir) {
-            let i = themeOptions.indexOf(config.themeName);
+            const opts = config.themeOptions;
+            let i = opts.indexOf(config.effectiveThemeName);
             if (i < 0) i = 0;
-            i = (i + dir + themeOptions.length) % themeOptions.length;
-            config.themeName = themeOptions[i];
+            i = (i + dir + opts.length) % opts.length;
+            config.themeName = opts[i];
         }
         function toggleWallpaperColors() {
             config.adaptToWallpaperColors = !config.adaptToWallpaperColors;
