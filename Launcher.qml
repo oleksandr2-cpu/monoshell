@@ -221,6 +221,8 @@ PanelWindow {
         gradientMid: launcher.colBgMid
         gradientEnd: launcher.colBgEnd
         verticalGradient: true
+        snowfall: launcher.p.snowfall === true
+        snowColor: launcher.p.fg
         border.width: 1
         border.color: launcher.colBorder
 

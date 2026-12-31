@@ -37,6 +37,7 @@ QtObject {
     readonly property color surfaceContainerHigh: theme.palette.hover
     readonly property color onSurface: theme.palette.fg
     readonly property color onSurfaceVariant: theme.palette.dim
+    readonly property bool snowfall: theme.palette.snowfall === true
     readonly property color outline: theme.palette.border
     readonly property color inverseSurface: theme.palette.borderStrong
     readonly property color inverseOnSurface: theme.palette.bg

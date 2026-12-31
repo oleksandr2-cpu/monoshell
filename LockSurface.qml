@@ -19,6 +19,8 @@ GradientSurface {
     gradientMid: theme.bgGradientMid || theme.bg
     gradientEnd: theme.bgGradientEnd || theme.bg
     verticalGradient: true
+    snowfall: theme.snowfall === true
+    snowColor: theme.fg
 
     Image {
         anchors.fill: parent

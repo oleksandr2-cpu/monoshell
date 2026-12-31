@@ -85,6 +85,8 @@ ShellRoot {
             gradientMid: theme.bgGradientMid
             gradientEnd: theme.bgGradientEnd
             verticalGradient: bar.vertical
+            snowfall: theme.snowfall
+            snowColor: theme.fg
         }
 
         QtObject {
@@ -153,7 +155,8 @@ ShellRoot {
                     panelGradientStart: "#0b2417", panelGradientMid: "#171014", panelGradientEnd: "#300c12",
                     panelBgAlphaGradientStart: "#0b2417f2", panelBgAlphaGradientMid: "#171014f2", panelBgAlphaGradientEnd: "#300c12f2",
                     fg: "#fff5ec", text: "#e8f0e6", dim: "#b4d1b9", faint: "#5d7d67",
-                    hover: "#3b1518", sel: "#7f1d27", border: "#8f3039", borderStrong: "#ff5a66"
+                    hover: "#3b1518", sel: "#7f1d27", border: "#8f3039", borderStrong: "#ff5a66",
+                    snowfall: true
                 }
             })
 
@@ -413,6 +416,7 @@ ShellRoot {
             readonly property color panelGradientStart: config.palette.panelGradientStart || config.palette.panelBg
             readonly property color panelGradientMid: config.palette.panelGradientMid || config.palette.panelBg
             readonly property color panelGradientEnd: config.palette.panelGradientEnd || config.palette.panelBg
+            readonly property bool snowfall: config.palette.snowfall === true
             readonly property string font: config.fontFamily
         }
 
@@ -958,6 +962,8 @@ ShellRoot {
             gradientMid: theme.panelGradientMid
             gradientEnd: theme.panelGradientEnd
             verticalGradient: true
+            snowfall: theme.snowfall
+            snowColor: theme.fg
             border.width: 1
             border.color: theme.borderStrong
             focus: powerMenu.shown
@@ -1176,6 +1182,8 @@ ShellRoot {
             gradientMid: theme.panelGradientMid
             gradientEnd: theme.panelGradientEnd
             verticalGradient: true
+            snowfall: theme.snowfall
+            snowColor: theme.fg
             border.width: 1
             border.color: theme.borderStrong
             focus: settingsMenu.shown
@@ -1353,6 +1361,8 @@ ShellRoot {
             gradientMid: theme.panelGradientMid
             gradientEnd: theme.panelGradientEnd
             verticalGradient: true
+            snowfall: theme.snowfall
+            snowColor: theme.fg
             border.width: 1
             border.color: theme.borderStrong
             focus: keybindsMenu.shown
@@ -1549,6 +1559,8 @@ ShellRoot {
             gradientMid: theme.panelGradientMid
             gradientEnd: theme.panelGradientEnd
             verticalGradient: true
+            snowfall: theme.snowfall
+            snowColor: theme.fg
             border.width: 1
             border.color: theme.borderStrong
             focus: setupWizard.shown
@@ -1748,6 +1760,8 @@ ShellRoot {
             gradientMid: theme.panelGradientMid
             gradientEnd: theme.panelGradientEnd
             verticalGradient: true
+            snowfall: theme.snowfall
+            snowColor: theme.fg
             border.width: 1
             border.color: theme.borderStrong
             focus: calendarMenu.shown
@@ -1919,6 +1933,8 @@ ShellRoot {
             gradientMid: theme.panelGradientMid
             gradientEnd: theme.panelGradientEnd
             verticalGradient: true
+            snowfall: theme.snowfall
+            snowColor: theme.fg
             border.width: 1
             border.color: theme.borderStrong
             focus: overview.shown

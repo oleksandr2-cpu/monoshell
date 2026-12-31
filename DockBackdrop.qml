@@ -36,6 +36,8 @@ Item {
         gradientMid: backdrop.band.theme.surfaceContainerGradientMid
         gradientEnd: backdrop.band.theme.surfaceContainerGradientEnd
         verticalGradient: !backdrop.horizontal
+        snowfall: backdrop.band.theme.snowfall
+        snowColor: backdrop.band.theme.fg
         border.width: 1
         border.color: backdrop.band.hairline
         topLeftRadius:     backdrop.ledger ? backdrop.r : ((backdrop.outerBottom || backdrop.outerRight) ? backdrop.r : 0)

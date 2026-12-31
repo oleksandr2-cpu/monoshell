@@ -9,6 +9,8 @@ Rectangle {
     property color gradientMid: gradientStart
     property color gradientEnd: gradientStart
     property bool verticalGradient: false
+    property bool snowfall: false
+    property color snowColor: "#fff5ec"
 
     color: gradientStart
     gradient: Gradient {
@@ -16,5 +18,12 @@ Rectangle {
         GradientStop { position: 0.0; color: surface.gradientStart }
         GradientStop { position: 0.5; color: surface.gradientMid }
         GradientStop { position: 1.0; color: surface.gradientEnd }
+    }
+
+    Snowfall {
+        anchors.fill: parent
+        visible: surface.snowfall
+        active: surface.snowfall
+        flakeColor: surface.snowColor
     }
 }

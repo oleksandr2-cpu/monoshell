@@ -49,6 +49,8 @@ Item {
         gradientMid: menu.theme.surfaceContainerGradientMid
         gradientEnd: menu.theme.surfaceContainerGradientEnd
         verticalGradient: true
+        snowfall: menu.theme.snowfall
+        snowColor: menu.theme.fg
         border.width: 1
         border.color: menu.theme.border
 

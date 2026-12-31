@@ -126,6 +126,8 @@ PanelWindow {
         gradientMid: root.colBgMid
         gradientEnd: root.colBgEnd
         verticalGradient: true
+        snowfall: root.p.snowfall === true
+        snowColor: root.p.fg
         border.width: 1
         border.color: root.colBorder
 
