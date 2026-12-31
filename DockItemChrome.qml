@@ -111,21 +111,23 @@ Item {
             readonly property string appName: chrome.band.dock.appLabel(chrome.item.className)
             readonly property string abbr: tanzaku.appName.substring(0, 2).toUpperCase()
 
-            Rectangle {
+            GradientSurface {
                 id: strip
                 anchors.fill: parent
                 anchors.topMargin:    chrome.outerTop ? -chrome.band.edgeReach : 0
                 anchors.bottomMargin: chrome.outerBottom ? -chrome.band.edgeReach : 0
                 anchors.leftMargin:   chrome.outerLeft ? -chrome.band.edgeReach : 0
                 anchors.rightMargin:  chrome.outerRight ? -chrome.band.edgeReach : 0
-                color: tanzaku.run ? chrome.band.bone : chrome.band.theme.surfaceContainer
+                gradientStart: tanzaku.run ? chrome.band.bone : chrome.band.theme.surfaceContainerGradientStart
+                gradientMid: tanzaku.run ? chrome.band.bone : chrome.band.theme.surfaceContainerGradientMid
+                gradientEnd: tanzaku.run ? chrome.band.bone : chrome.band.theme.surfaceContainerGradientEnd
+                verticalGradient: !chrome.horizontal
                 border.width: 1
                 border.color: chrome.band.hairline
                 topLeftRadius:     (chrome.outerBottom || chrome.outerRight) ? tanzaku.r : 0
                 topRightRadius:    (chrome.outerBottom || chrome.outerLeft) ? tanzaku.r : 0
                 bottomLeftRadius:  (chrome.outerTop || chrome.outerRight) ? tanzaku.r : 0
                 bottomRightRadius: (chrome.outerTop || chrome.outerLeft) ? tanzaku.r : 0
-                Behavior on color { enabled: chrome.band.animate; ColorAnimation { duration: 150 } }
 
                 RectangularShadow {
                     anchors.fill: parent
@@ -164,11 +166,13 @@ Item {
         Item {
             id: seal
             anchors.fill: parent
-            Rectangle {
+            GradientSurface {
                 id: sealPlate
                 anchors.fill: parent
                 radius: 0
-                color: chrome.band.theme.surfaceContainer
+                gradientStart: chrome.band.theme.surfaceContainerGradientStart
+                gradientMid: chrome.band.theme.surfaceContainerGradientMid
+                gradientEnd: chrome.band.theme.surfaceContainerGradientEnd
                 border.width: 1
                 border.color: chrome.band.hairline
 

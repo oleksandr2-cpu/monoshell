@@ -90,12 +90,14 @@ Item {
             }
         ]
 
-        Rectangle {
+        GradientSurface {
             id: pill
             visible: item.band.style === "islands"
             anchors.fill: parent
             radius: item.band.radius
-            color: item.isActive ? item.band.bone : item.theme.surfaceContainer
+            gradientStart: item.isActive ? item.band.bone : item.theme.surfaceContainerGradientStart
+            gradientMid: item.isActive ? item.band.bone : item.theme.surfaceContainerGradientMid
+            gradientEnd: item.isActive ? item.band.bone : item.theme.surfaceContainerGradientEnd
             border.width: 1
             border.color: item.band.hairline
 

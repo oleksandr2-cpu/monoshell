@@ -40,12 +40,15 @@ Item {
     implicitWidth: 196
     implicitHeight: card.height
 
-    Rectangle {
+    GradientSurface {
         id: card
         width: parent.width
         height: col.implicitHeight + 16
         radius: 10
-        color: menu.theme.panelBg
+        gradientStart: menu.theme.surfaceContainerGradientStart
+        gradientMid: menu.theme.surfaceContainerGradientMid
+        gradientEnd: menu.theme.surfaceContainerGradientEnd
+        verticalGradient: true
         border.width: 1
         border.color: menu.theme.border
 

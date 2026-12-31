@@ -24,6 +24,12 @@ QtObject {
     readonly property color sel: theme.palette.sel
     readonly property color border: theme.palette.border
     readonly property color borderStrong: theme.palette.borderStrong
+    readonly property color surfaceGradientStart: theme.palette.bgGradientStart || theme.palette.bg
+    readonly property color surfaceGradientMid: theme.palette.bgGradientMid || theme.palette.bg
+    readonly property color surfaceGradientEnd: theme.palette.bgGradientEnd || theme.palette.bg
+    readonly property color surfaceContainerGradientStart: theme.palette.panelGradientStart || theme.palette.panelBg
+    readonly property color surfaceContainerGradientMid: theme.palette.panelGradientMid || theme.palette.panelBg
+    readonly property color surfaceContainerGradientEnd: theme.palette.panelGradientEnd || theme.palette.panelBg
 
     // Ryoku dock vocabulary mapped onto monoshell's roles.
     readonly property color surface: theme.palette.bg

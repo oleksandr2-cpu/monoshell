@@ -22,6 +22,9 @@ PanelWindow {
         fg: "#f2f2f2", text: "#c9c9c9", dim: "#8a8a8a", faint: "#5f5f5f", sel: "#2a2a2a", border: "#333333", bg: "#0b0b0b"
     })
     readonly property color colBg: p.panelBg
+    readonly property color colBgStart: p.panelGradientStart || p.panelBg
+    readonly property color colBgMid: p.panelGradientMid || p.panelBg
+    readonly property color colBgEnd: p.panelGradientEnd || p.panelBg
     readonly property color colBorder: p.borderStrong
     readonly property color colFg: p.fg
     readonly property color colText: p.text
@@ -208,13 +211,16 @@ PanelWindow {
         onClicked: launcher.hideLauncher()
     }
 
-    Rectangle {
+    GradientSurface {
         id: panel
 
         anchors.centerIn: parent
         width: Math.round(parent.width * 0.36)
         height: Math.round(parent.height * 0.42)
-        color: launcher.colBg
+        gradientStart: launcher.colBgStart
+        gradientMid: launcher.colBgMid
+        gradientEnd: launcher.colBgEnd
+        verticalGradient: true
         border.width: 1
         border.color: launcher.colBorder
 

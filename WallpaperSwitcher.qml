@@ -32,6 +32,9 @@ PanelWindow {
         text: "#c9c9c9", dim: "#7a7a7a", sel: "#2a2a2a", border: "#333333", bg: "#0a0a0a"
     })
     readonly property color colBg: p.panelBg
+    readonly property color colBgStart: p.panelGradientStart || p.panelBg
+    readonly property color colBgMid: p.panelGradientMid || p.panelBg
+    readonly property color colBgEnd: p.panelGradientEnd || p.panelBg
     readonly property color colBorder: p.borderStrong
     readonly property color colFg: p.fg
     readonly property color colDim: p.text
@@ -114,12 +117,15 @@ PanelWindow {
 
     MouseArea { anchors.fill: parent; onClicked: root.hideSwitcher() }
 
-    Rectangle {
+    GradientSurface {
         id: box
         anchors.centerIn: parent
         width: Math.min(980, parent.width - 120)
         height: Math.min(560, parent.height - 120)
-        color: root.colBg
+        gradientStart: root.colBgStart
+        gradientMid: root.colBgMid
+        gradientEnd: root.colBgEnd
+        verticalGradient: true
         border.width: 1
         border.color: root.colBorder
 

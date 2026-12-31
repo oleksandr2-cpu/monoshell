@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 
-Rectangle {
+GradientSurface {
     id: root
 
     required property var context
@@ -15,7 +15,10 @@ Rectangle {
 
     readonly property var theme: palette
 
-    color: theme.bg
+    gradientStart: theme.bgGradientStart || theme.bg
+    gradientMid: theme.bgGradientMid || theme.bg
+    gradientEnd: theme.bgGradientEnd || theme.bg
+    verticalGradient: true
 
     Image {
         anchors.fill: parent
@@ -27,9 +30,12 @@ Rectangle {
         opacity: 0.35
     }
 
-    Rectangle {
+    GradientSurface {
         anchors.fill: parent
-        color: theme.bg
+        gradientStart: theme.bgGradientStart || theme.bg
+        gradientMid: theme.bgGradientMid || theme.bg
+        gradientEnd: theme.bgGradientEnd || theme.bg
+        verticalGradient: true
         opacity: root.wallpaperPath !== "" ? 0.55 : 0.0
     }
 
@@ -71,12 +77,15 @@ Rectangle {
 
         Item { Layout.preferredHeight: 18 }
 
-        Rectangle {
+        GradientSurface {
             Layout.alignment: Qt.AlignHCenter
             Layout.preferredWidth: 420
             Layout.preferredHeight: cardCol.implicitHeight + 36
             radius: 10
-            color: theme.panelBgAlpha
+            gradientStart: theme.panelBgAlphaGradientStart || theme.panelBgAlpha
+            gradientMid: theme.panelBgAlphaGradientMid || theme.panelBgAlpha
+            gradientEnd: theme.panelBgAlphaGradientEnd || theme.panelBgAlpha
+            verticalGradient: true
             border.width: 1
             border.color: passwordBox.activeFocus ? theme.borderStrong : theme.border
 

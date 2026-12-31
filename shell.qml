@@ -78,10 +78,13 @@ ShellRoot {
         exclusiveZone: bar.vertical ? 40 : 30
         color: config.palette.bg
 
-        Rectangle {
+        GradientSurface {
             anchors.fill: parent
-            color: config.palette.bg
             z: -1
+            gradientStart: theme.bgGradientStart
+            gradientMid: theme.bgGradientMid
+            gradientEnd: theme.bgGradientEnd
+            verticalGradient: bar.vertical
         }
 
         QtObject {
@@ -146,6 +149,9 @@ ShellRoot {
                 newYear: {
                     name: "New Year",
                     bg: "#10281c", panelBg: "#0a1a12", panelBgAlpha: "#10281cf2",
+                    bgGradientStart: "#123b26", bgGradientMid: "#1d1c17", bgGradientEnd: "#52121a",
+                    panelGradientStart: "#0b2417", panelGradientMid: "#171014", panelGradientEnd: "#300c12",
+                    panelBgAlphaGradientStart: "#0b2417f2", panelBgAlphaGradientMid: "#171014f2", panelBgAlphaGradientEnd: "#300c12f2",
                     fg: "#fff5ec", text: "#e8f0e6", dim: "#b4d1b9", faint: "#5d7d67",
                     hover: "#3b1518", sel: "#7f1d27", border: "#8f3039", borderStrong: "#ff5a66"
                 }
@@ -401,6 +407,12 @@ ShellRoot {
             readonly property color text: config.palette.text
             readonly property color sel: config.palette.sel
             readonly property color borderStrong: config.palette.borderStrong
+            readonly property color bgGradientStart: config.palette.bgGradientStart || config.palette.bg
+            readonly property color bgGradientMid: config.palette.bgGradientMid || config.palette.bg
+            readonly property color bgGradientEnd: config.palette.bgGradientEnd || config.palette.bg
+            readonly property color panelGradientStart: config.palette.panelGradientStart || config.palette.panelBg
+            readonly property color panelGradientMid: config.palette.panelGradientMid || config.palette.panelBg
+            readonly property color panelGradientEnd: config.palette.panelGradientEnd || config.palette.panelBg
             readonly property string font: config.fontFamily
         }
 
@@ -937,12 +949,15 @@ ShellRoot {
 
         MouseArea { anchors.fill: parent; onClicked: powerMenu.hideMenu() }
 
-        Rectangle {
+        GradientSurface {
             id: pmBox
             anchors.centerIn: parent
             width: 320
             height: pmCol.implicitHeight + 48
-            color: theme.panelBg
+            gradientStart: theme.panelGradientStart
+            gradientMid: theme.panelGradientMid
+            gradientEnd: theme.panelGradientEnd
+            verticalGradient: true
             border.width: 1
             border.color: theme.borderStrong
             focus: powerMenu.shown
@@ -1152,12 +1167,15 @@ ShellRoot {
         Timer { id: settingsTimer; interval: 50; onTriggered: settingsBox.forceActiveFocus() }
         MouseArea { anchors.fill: parent; onClicked: settingsMenu.hideMenu() }
 
-        Rectangle {
+        GradientSurface {
             id: settingsBox
             anchors.centerIn: parent
             width: 460
             height: settingsCol.implicitHeight + 48
-            color: theme.panelBg
+            gradientStart: theme.panelGradientStart
+            gradientMid: theme.panelGradientMid
+            gradientEnd: theme.panelGradientEnd
+            verticalGradient: true
             border.width: 1
             border.color: theme.borderStrong
             focus: settingsMenu.shown
@@ -1326,12 +1344,15 @@ ShellRoot {
         Timer { id: kbTimer; interval: 50; onTriggered: kbBox.forceActiveFocus() }
         MouseArea { anchors.fill: parent; onClicked: { if (!keybindsMenu.capturing) keybindsMenu.hideMenu(); } }
 
-        Rectangle {
+        GradientSurface {
             id: kbBox
             anchors.centerIn: parent
             width: 760
             height: Math.min(parent.height - 80, 620)
-            color: theme.panelBg
+            gradientStart: theme.panelGradientStart
+            gradientMid: theme.panelGradientMid
+            gradientEnd: theme.panelGradientEnd
+            verticalGradient: true
             border.width: 1
             border.color: theme.borderStrong
             focus: keybindsMenu.shown
@@ -1519,12 +1540,15 @@ ShellRoot {
 
         MouseArea { anchors.fill: parent; onClicked: wizardBox.forceActiveFocus() }
 
-        Rectangle {
+        GradientSurface {
             id: wizardBox
             anchors.centerIn: parent
             width: 560
             height: wizardCol.implicitHeight + 48
-            color: theme.panelBg
+            gradientStart: theme.panelGradientStart
+            gradientMid: theme.panelGradientMid
+            gradientEnd: theme.panelGradientEnd
+            verticalGradient: true
             border.width: 1
             border.color: theme.borderStrong
             focus: setupWizard.shown
@@ -1715,12 +1739,15 @@ ShellRoot {
         Timer { id: calTimer; interval: 50; onTriggered: calBox.forceActiveFocus() }
         MouseArea { anchors.fill: parent; onClicked: calendarMenu.hideMenu() }
 
-        Rectangle {
+        GradientSurface {
             id: calBox
             anchors.centerIn: parent
             width: 340
             height: calCol.implicitHeight + 40
-            color: theme.panelBg
+            gradientStart: theme.panelGradientStart
+            gradientMid: theme.panelGradientMid
+            gradientEnd: theme.panelGradientEnd
+            verticalGradient: true
             border.width: 1
             border.color: theme.borderStrong
             focus: calendarMenu.shown
@@ -1883,12 +1910,15 @@ ShellRoot {
         Timer { id: ovTimer; interval: 50; onTriggered: ovBox.forceActiveFocus() }
         MouseArea { anchors.fill: parent; onClicked: overview.hideOverview() }
 
-        Rectangle {
+        GradientSurface {
             id: ovBox
             anchors.centerIn: parent
             width: Math.min(parent.width - 120, 980)
             height: Math.min(parent.height - 120, 640)
-            color: theme.panelBg
+            gradientStart: theme.panelGradientStart
+            gradientMid: theme.panelGradientMid
+            gradientEnd: theme.panelGradientEnd
+            verticalGradient: true
             border.width: 1
             border.color: theme.borderStrong
             focus: overview.shown
