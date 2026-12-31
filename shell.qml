@@ -96,6 +96,9 @@ ShellRoot {
             property string locale: "en"
             property string themeName: "matteBlack"
             property var today: new Date()
+            property date newYearNow: new Date()
+            property date lastNewYearTick: new Date()
+            property int newYearCelebratedYear: -1
             property bool adaptToWallpaperColors: false
             property var wallpaperPalette: null
             property string wallpaperDir: Quickshell.env("HOME") + "/Pictures/Wallpapers"
@@ -116,6 +119,36 @@ ShellRoot {
                 const month = d.getMonth();
                 const day = d.getDate();
                 return (month === 11 && day === 31) || (month === 0 && day >= 1 && day <= 5);
+            }
+            readonly property bool isNewYearsEve: {
+                const d = newYearNow;
+                return !!d && d.getMonth() === 11 && d.getDate() === 31;
+            }
+            readonly property string newYearCountdown: {
+                const d = newYearNow;
+                if (!d || !isNewYearsEve) return "";
+                const target = new Date(d.getFullYear() + 1, 0, 1, 0, 0, 0, 0);
+                const total = Math.max(0, Math.ceil((target.getTime() - d.getTime()) / 1000));
+                const hours = Math.floor(total / 3600);
+                const minutes = Math.floor((total % 3600) / 60);
+                const seconds = total % 60;
+                const pad = (n) => (n < 10 ? "0" : "") + n;
+                return pad(hours) + ":" + pad(minutes) + ":" + pad(seconds);
+            }
+            function updateNewYearClock(now) {
+                const prev = lastNewYearTick;
+                lastNewYearTick = now;
+                newYearNow = now;
+                if (!prev || !now) return;
+                const rolledOver = prev.getFullYear() === now.getFullYear() - 1
+                    && prev.getMonth() === 11 && prev.getDate() === 31
+                    && now.getMonth() === 0 && now.getDate() === 1;
+                if (rolledOver && newYearCelebratedYear !== now.getFullYear()) {
+                    newYearCelebratedYear = now.getFullYear();
+                    today = now;
+                    if (!sessionLock.locked)
+                        launcher.startCelebration();
+                }
             }
             readonly property var themeOptions: {
                 const list = ["matteBlack", "gruvboxDark", "catppuccinMocha", "rosePine"];
@@ -166,6 +199,7 @@ ShellRoot {
 
             readonly property var locales: ({
                 en: { power: "Power", lock: "Lock", logout: "Logout", reboot: "Reboot", shutdown: "Shutdown",
+                      newYearIn: "New Year in",
                       powerHint: "Esc cancel   Enter confirm", search: "Search...", noMatches: "no matches",
                       wallpapers: "Wallpapers", noWallpapers: "no wallpapers found",
                       wallpaperHint: "Enter apply   Esc cancel   j/k or arrows navigate",
@@ -184,6 +218,7 @@ ShellRoot {
                       passwordRequired: "Password required", incorrectPassword: "Incorrect password", unlockHint: "Press Enter to unlock",
                       on: "On", off: "Off", close: "Close" },
                 uk: { power: "Живлення", lock: "Заблокувати", logout: "Вийти", reboot: "Перезавантажити", shutdown: "Вимкнути",
+                      newYearIn: "До Нового року",
                       powerHint: "Esc скасувати   Enter підтвердити", search: "Пошук...", noMatches: "немає збігів",
                       wallpapers: "Шпалери", noWallpapers: "шпалер не знайдено",
                       wallpaperHint: "Enter застосувати   Esc скасувати   j/k або стрілки",
@@ -202,6 +237,7 @@ ShellRoot {
                       passwordRequired: "Потрібен пароль", incorrectPassword: "Невірний пароль", unlockHint: "Натисніть Enter, щоб розблокувати",
                       on: "Увімк", off: "Вимк", close: "Закрити" },
                 pl: { power: "Zasilanie", lock: "Zablokuj", logout: "Wyloguj", reboot: "Uruchom ponownie", shutdown: "Wyłącz",
+                      newYearIn: "Do Nowego Roku",
                       powerHint: "Esc anuluj   Enter potwierdź", search: "Szukaj...", noMatches: "brak wyników",
                       wallpapers: "Tapety", noWallpapers: "nie znaleziono tapet",
                       wallpaperHint: "Enter zastosuj   Esc anuluj   j/k lub strzałki",
@@ -436,6 +472,16 @@ ShellRoot {
             precision: SystemClock.Minutes
         }
 
+        SystemClock {
+            id: newYearClock
+            precision: SystemClock.Seconds
+        }
+
+        Connections {
+            target: newYearClock
+            function onDateChanged() { config.updateNewYearClock(new Date()); }
+        }
+
         // Active window class/title derived from the wm_helper state stream.
         readonly property string winClass: {
             const w = root.windowInfo[root.activeWindowKey];
@@ -524,15 +570,40 @@ ShellRoot {
             }
         }
 
-        // ---------- center: clock ----------
-        Text {
-            visible: config.showClock && !bar.vertical
+        // ---------- center: clock + New Year countdown (Dec 31 only) ----------
+        Row {
+            id: clockRow
+            visible: !bar.vertical && (config.showClock || config.isNewYearsEve)
             anchors.centerIn: parent
-            text: Qt.formatDateTime(clock.date, "HH:mm")
-            color: theme.fg
-            font.family: theme.font
-            font.pixelSize: 12
-            font.weight: Font.Medium
+            spacing: 10
+
+            Text {
+                visible: config.showClock
+                anchors.verticalCenter: parent.verticalCenter
+                text: Qt.formatDateTime(clock.date, "HH:mm")
+                color: theme.fg
+                font.family: theme.font
+                font.pixelSize: 12
+                font.weight: Font.Medium
+            }
+
+            Rectangle {
+                visible: config.showClock && config.isNewYearsEve
+                anchors.verticalCenter: parent.verticalCenter
+                width: 1
+                height: 12
+                color: theme.border
+            }
+
+            Text {
+                visible: config.isNewYearsEve
+                anchors.verticalCenter: parent.verticalCenter
+                text: config.t.newYearIn + " " + config.newYearCountdown
+                color: theme.borderStrong
+                font.family: theme.font
+                font.pixelSize: 11
+                font.weight: Font.Medium
+            }
 
             MouseArea {
                 anchors.fill: parent
@@ -852,6 +923,7 @@ ShellRoot {
         }
 
         Text {
+            id: verticalClock
             visible: bar.vertical && config.showClock
             anchors.centerIn: parent
             text: Qt.formatDateTime(clock.date, "HH\nmm")
@@ -867,6 +939,20 @@ ShellRoot {
                 cursorShape: Qt.PointingHandCursor
                 onClicked: calendarMenu.toggle()
             }
+        }
+
+        Text {
+            visible: bar.vertical && config.isNewYearsEve
+            anchors {
+                top: verticalClock.bottom
+                topMargin: 4
+                horizontalCenter: parent.horizontalCenter
+            }
+            text: config.newYearCountdown
+            color: theme.borderStrong
+            font.family: theme.font
+            font.pixelSize: 7
+            font.weight: Font.Medium
         }
 
         Column {
@@ -2073,6 +2159,7 @@ ShellRoot {
         cfg: config
     }
     Launcher {
+        id: launcher
         cfg: config
     }
 

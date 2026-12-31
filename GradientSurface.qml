@@ -11,6 +11,7 @@ Rectangle {
     property bool verticalGradient: false
     property bool snowfall: false
     property color snowColor: "#fff5ec"
+    property int snowCount: 0 // 0 = automatic based on surface size
 
     color: gradientStart
     gradient: Gradient {
@@ -25,5 +26,6 @@ Rectangle {
         visible: surface.snowfall
         active: surface.snowfall
         flakeColor: surface.snowColor
+        flakeCount: surface.snowCount
     }
 }

@@ -3,8 +3,8 @@
 A minimal monochrome Quickshell shell for Hyprland and niri (Wayland).
 
 Includes:
-- **Top bar** (`shell.qml`) — workspaces, active window title, clock, volume (PipeWire), battery (auto-hidden on desktops), system tray, wallpaper button, settings button, and a power menu.
-- **App launcher** (`Launcher.qml`) — rofi-style centered overlay with fuzzy/subsequence filtering, keyboard navigation, and IPC toggle (`qs ipc call launcher toggle`).
+- **Top bar** (`shell.qml`) — workspaces, active window title, clock, a New Year countdown shown on December 31, volume (PipeWire), battery (auto-hidden on desktops), system tray, wallpaper button, settings button, and a power menu.
+- **App launcher** (`Launcher.qml`) — rofi-style centered overlay with fuzzy/subsequence filtering, keyboard navigation, and IPC toggle (`qs ipc call launcher toggle`). At midnight on New Year it opens a full-screen celebration with only falling snowflakes and a **Happy New Year!** greeting (auto-closes after 15 seconds; click or press any key to dismiss).
 - **Wallpaper switcher** (`WallpaperSwitcher.qml`) — monochrome overlay that lists images from `~/Pictures/Wallpapers`, applies the selected wallpaper with `swaybg`, and persists it in `~/.config/hypr/hyprland.lua` (Hyprland) or `~/.config/niri/config.kdl` (niri).
 - **Lock screen** (`LockSurface.qml` + `LockContext.qml`) — Noctalia-inspired lock screen with PAM authentication, clock/date, wallpaper backdrop, and themed styling. Toggle with `qs ipc call lock lock` (or `SUPER + L`).
 - **Setup wizard** — first-run wizard to pick language, theme, bar position, wallpaper colors, and wallpapers folder (can be re-opened from Settings).
@@ -65,7 +65,7 @@ qs -n
 
 ```sh
 mkdir -p ~/.config/quickshell/pam
-cp shell.qml Launcher.qml WallpaperSwitcher.qml LockContext.qml LockSurface.qml Dock*.qml launcher_art.txt keybinds_helper.py wm_helper.py wallpaper_helper.py ~/.config/quickshell/
+cp shell.qml GradientSurface.qml Snowfall.qml Launcher.qml WallpaperSwitcher.qml LockContext.qml LockSurface.qml Dock*.qml launcher_art.txt keybinds_helper.py wm_helper.py wallpaper_helper.py ~/.config/quickshell/
 cp pam/password.conf ~/.config/quickshell/pam/
 qs -n
 ```
@@ -126,7 +126,7 @@ Under niri:
 - `shell.qml` — shell root + bar
 - `GradientSurface.qml` — themed background rectangle with optional three-stop gradient
 - `Snowfall.qml` — animated snowflake overlay used by the seasonal New Year theme
-- `Launcher.qml` — launcher overlay window (imported by `shell.qml`)
+- `Launcher.qml` — launcher overlay window + New Year celebration overlay (imported by `shell.qml`)
 - `WallpaperSwitcher.qml` — wallpaper picker overlay (imported by `shell.qml`)
 - `LockContext.qml` — PAM authentication context for the lock screen
 - `LockSurface.qml` — lock screen UI (clock, password input, wallpaper backdrop)
@@ -146,7 +146,7 @@ Open settings from the gear button in the bar. Available options:
 - **Font** — cycle between JetBrainsMono Nerd Font, Iosevka Nerd Font, Departure Mono (bundled), Hasklug Nerd Font Mono (bundled), Maple Mono NF (bundled), FiraCode Nerd Font, Hack Nerd Font, monospace
 - **Clock** — show/hide clock in the bar
 - **Language** — English, Ukrainian (`uk`), Polish (`pl`)
-- **Theme** — Matte Black, Gruvbox Dark, Catppuccin Mocha, Rose Pine, plus the seasonal **New Year** red-green gradient palette with falling snowflakes available only from December 31 through January 5 (applies to bar, launcher, dock, lock screen, settings, power menu, wallpaper switcher).
+- **Theme** — Matte Black, Gruvbox Dark, Catppuccin Mocha, Rose Pine, plus the seasonal **New Year** red-green gradient palette with falling snowflakes available only from December 31 through January 5 (applies to bar, launcher, dock, lock screen, settings, power menu, wallpaper switcher). On December 31 the bar shows a live countdown to midnight, and at midnight the launcher opens a snow-filled **Happy New Year!** celebration.
 - **Wallpaper colors** — (off by default) when enabled, extracts colors from the current wallpaper (ImageMagick) and applies them to bar, launcher, wallpaper switcher, settings, and power menu. Under niri the current wallpaper is read from `~/.config/niri/config.kdl`.
 
 > **WARNING:** Don't use the Wallpaper colors feature with dark wallpapers applied — it may look awful. Use it only on bright/colored wallpapers.

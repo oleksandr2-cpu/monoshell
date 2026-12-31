@@ -6,16 +6,18 @@ Item {
 
     property bool active: true
     property color flakeColor: "#fff5ec"
+    property int flakeCount: 0 // 0 = automatic based on surface size
     property real elapsed: 0
     property var flakes: []
 
-    readonly property int maxFlakes: 90
+    readonly property int maxFlakes: 160
     readonly property bool windowVisible: Window.window ? Window.window.visible : true
 
     function rebuild() {
         const w = Math.max(1, width);
         const h = Math.max(1, height);
-        const count = Math.min(maxFlakes, Math.max(4, Math.round((w + h) / 55)));
+        const autoCount = Math.min(90, Math.max(4, Math.round((w + h) / 55)));
+        const count = flakeCount > 0 ? Math.min(maxFlakes, flakeCount) : autoCount;
         const out = [];
         let seed = 0x9e3779b9;
         function rnd() {
@@ -42,6 +44,7 @@ Item {
 
     onWidthChanged: rebuild()
     onHeightChanged: rebuild()
+    onFlakeCountChanged: rebuild()
     Component.onCompleted: rebuild()
     onActiveChanged: canvas.requestPaint()
 

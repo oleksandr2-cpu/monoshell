@@ -10,6 +10,7 @@ PanelWindow {
     id: launcher
 
     property bool shown: false
+    property bool celebrating: false
     property var results: []
     property var cfg: null
 
@@ -49,6 +50,8 @@ PanelWindow {
     WlrLayershell.namespace: "quickshell-launcher"
 
     function showLauncher() {
+        celebrationTimer.stop();
+        celebrating = false;
         shown = true;
         queryInput.text = "";
         refresh();
@@ -56,7 +59,18 @@ PanelWindow {
     }
 
     function hideLauncher() {
+        celebrationTimer.stop();
+        celebrating = false;
         shown = false;
+    }
+
+    function startCelebration() {
+        celebrating = true;
+        shown = true;
+        queryInput.text = "";
+        results = [];
+        celebrationTimer.restart();
+        focusTimer.restart();
     }
 
     function toggle() {
@@ -175,16 +189,32 @@ PanelWindow {
 
     onShownChanged: {
         if (shown) {
-            queryInput.text = "";
-            refresh();
+            if (!celebrating) {
+                queryInput.text = "";
+                refresh();
+            }
             focusTimer.restart();
+        } else {
+            celebrationTimer.stop();
         }
     }
 
     Timer {
         id: focusTimer
         interval: 60
-        onTriggered: queryInput.forceActiveFocus()
+        onTriggered: {
+            if (launcher.celebrating)
+                celebrationItem.forceActiveFocus();
+            else
+                queryInput.forceActiveFocus();
+        }
+    }
+
+    Timer {
+        id: celebrationTimer
+        interval: 15000
+        repeat: false
+        onTriggered: launcher.hideLauncher()
     }
 
     FileView {
@@ -213,6 +243,7 @@ PanelWindow {
 
     GradientSurface {
         id: panel
+        visible: !launcher.celebrating
 
         anchors.centerIn: parent
         width: Math.round(parent.width * 0.36)
@@ -426,12 +457,58 @@ PanelWindow {
         }
     }
 
+    // Full-screen New Year celebration overlay: no app list, only snowflakes
+    // and the greeting. Click or press any key to dismiss; auto-closes after 15s.
+    Item {
+        id: celebrationItem
+
+        anchors.fill: parent
+        visible: launcher.celebrating
+        focus: launcher.celebrating
+
+        GradientSurface {
+            anchors.fill: parent
+            gradientStart: launcher.colBgStart
+            gradientMid: launcher.colBgMid
+            gradientEnd: launcher.colBgEnd
+            verticalGradient: true
+            snowfall: true
+            snowColor: launcher.colFg
+            snowCount: 120
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            onClicked: launcher.hideLauncher()
+        }
+
+        Text {
+            anchors.centerIn: parent
+            width: Math.min(parent.width - 80, 1400)
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.Wrap
+            text: "Happy New Year!"
+            color: launcher.colFg
+            font.family: launcher.mono
+            font.pixelSize: Math.max(36, Math.min(parent.width * 0.065, 104))
+            font.weight: Font.DemiBold
+            style: Text.Raised
+            styleColor: Qt.rgba(0, 0, 0, 0.45)
+        }
+
+        Keys.onPressed: (event) => {
+            launcher.hideLauncher();
+            event.accepted = true;
+        }
+    }
+
     IpcHandler {
         target: "launcher"
 
         function toggle(): void { launcher.toggle() }
         function show(): void { launcher.showLauncher() }
         function hide(): void { launcher.hideLauncher() }
+        function celebrate(): void { launcher.startCelebration() }
         function setQuery(text: string): void { launcher.setQuery(text) }
         function activate(): void { launcher.runCurrent() }
     }
